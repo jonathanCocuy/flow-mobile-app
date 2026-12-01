@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
+import { addListener as addQuickActionListener, initial as quickActionInitial, setItems as setQuickActionItems } from 'expo-quick-actions';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -72,6 +73,33 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     return addNotificationListeners();
   }, [user]);
 
+  // Register dynamic shortcut and handle quick actions.
+  const quickActionHandled = useRef(false);
+  useEffect(() => {
+    if (loading || !user) return;
+
+    setQuickActionItems([{
+      title: 'Nueva transacción',
+      subtitle: 'Agregar gasto, ingreso o transferencia',
+      id: '0',
+      params: { href: '/quick-add' },
+    }]);
+
+    // Cold-start: app was launched from a quick action.
+    if (!quickActionHandled.current && quickActionInitial?.params?.href) {
+      quickActionHandled.current = true;
+      router.replace(quickActionInitial.params.href as Parameters<typeof router.replace>[0]);
+    }
+
+    // Foreground: app was already running when the action fired.
+    const sub = addQuickActionListener((action) => {
+      if (action.params?.href) {
+        router.replace(action.params.href as Parameters<typeof router.replace>[0]);
+      }
+    });
+    return () => sub.remove();
+  }, [loading, user, router]);
+
   return <>{children}</>;
 }
 
@@ -117,6 +145,7 @@ function RootLayoutInner() {
           <Stack.Screen name="split-detail" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="onboarding" />
+          <Stack.Screen name="quick-add" options={{ animation: 'fade' }} />
           <Stack.Screen name="+not-found" options={{ headerShown: true, title: 'Not Found' }} />
         </Stack>
       </AuthGate>
