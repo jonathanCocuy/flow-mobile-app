@@ -54,7 +54,15 @@
           "defaultChannel": "default"
         }
       ],
-      "expo-quick-actions"
+      ["expo-quick-actions", {
+        "androidIcons": {
+          "ic_add_transaction": {
+            "foregroundImage": "./assets/android-icon-foreground.png",
+            "backgroundColor": "#10b981"
+          }
+        }
+      }],
+      "./plugins/withTranslucentActivity"
     ],
     "experiments": {
       "typedRoutes": true

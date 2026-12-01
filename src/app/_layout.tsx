@@ -82,6 +82,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       title: 'Nueva transacción',
       subtitle: 'Agregar gasto, ingreso o transferencia',
       id: '0',
+      icon: 'ic_add_transaction',
       params: { href: '/quick-add' },
     }]);
 
