@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react';
 import {
   View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path } from 'react-native-svg';
@@ -88,6 +89,7 @@ export default function GoalsScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
 
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [accounts, setAccounts] = useState<DashboardAccount[]>([]);
@@ -127,8 +129,9 @@ export default function GoalsScreen() {
   const totalTarget = goals.reduce((s, g) => s + g.target_amount, 0);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
-      <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={{ flex: 1 }}>
+      <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, paddingTop: insets.top }}>
         <View style={styles.header}>
           <Text variant="largeTitle">{t('tabs.goals')}</Text>
           <TouchableOpacity
@@ -265,6 +268,12 @@ export default function GoalsScreen() {
           </>
         )}
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 20, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       <AddGoalSheet
         visible={addSheetVisible}

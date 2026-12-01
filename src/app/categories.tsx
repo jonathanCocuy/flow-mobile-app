@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react';
 import {
   View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path } from 'react-native-svg';
@@ -56,6 +57,7 @@ export default function CategoriesScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
 
   const [categories, setCategories] = useState<CategoryData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,8 +93,8 @@ export default function CategoriesScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={[styles.header, { paddingTop: insets.top }]}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
           <BackIcon color={colors.label} />
         </TouchableOpacity>
@@ -105,7 +107,7 @@ export default function CategoriesScreen() {
           <PlusIcon color={colors.tint} />
         </TouchableOpacity>
       </View>
-
+      <View style={{ flex: 1 }}>
       <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {loading ? (
           <CategoriesSkeleton colors={colors} />
@@ -156,6 +158,12 @@ export default function CategoriesScreen() {
           </View>
         )}
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 35, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       <CategoryModal
         visible={modalVisible}

@@ -67,8 +67,8 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
   }
 
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 100 || vy > 0.8) {
@@ -138,9 +138,9 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]}>
+          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]} {...panResponder.panHandlers}>
             {/* Handle */}
-            <View style={styles.handleZone} {...panResponder.panHandlers}>
+            <View style={styles.handleZone}>
               <View style={[styles.handle, { backgroundColor: colors.fillPrimary }]} />
             </View>
 

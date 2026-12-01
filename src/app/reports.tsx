@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react';
 import {
   ScrollView, View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path, Rect, Text as SvgText, G } from 'react-native-svg';
@@ -287,6 +288,7 @@ export default function ReportsScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
   const [year, setYear] = useState(new Date().getFullYear());
@@ -382,15 +384,15 @@ export default function ReportsScreen() {
   })();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={[styles.header, { paddingTop: insets.top }]}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
           <BackIcon color={colors.label} />
         </TouchableOpacity>
         <Text variant="headline" style={{ flex: 1 }} align="center">{t('reports.title')}</Text>
         <View style={{ width: 32 }} />
       </View>
-
+      <View style={{ flex: 1 }}>
       <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {/* Year selector */}
         <View style={styles.yearRow}>
@@ -580,6 +582,12 @@ export default function ReportsScreen() {
           </>
         )}
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 35, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
     </SafeAreaView>
   );
 }

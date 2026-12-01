@@ -7,7 +7,8 @@ import {
   Animated,
   PanResponder,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path } from 'react-native-svg';
@@ -192,6 +193,7 @@ export default function AccountsScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -229,9 +231,10 @@ export default function AccountsScreen() {
   const totalBalance = accounts.reduce((s, a) => s + (a.balance ?? 0), 0);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top }]}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
           <BackIcon color={colors.label} />
         </TouchableOpacity>
@@ -246,7 +249,7 @@ export default function AccountsScreen() {
           <PlusIcon color={colors.tintForeground} />
         </TouchableOpacity>
       </View>
-
+      <View style={{ flex: 1 }}>
       <RefreshScrollView
         onRefresh={() => fetchAccounts(true)}
         showsVerticalScrollIndicator={false}
@@ -268,21 +271,34 @@ export default function AccountsScreen() {
         {/* Accounts list */}
         <View style={styles.section}>
           {loading ? (
-            <Card radius={Spacing.radius.xl} padding={0} style={styles.listCard}>
-              {[1, 2, 3].map((i) => (
-                <View key={i}>
-                  <View style={[styles.accountRow, { backgroundColor: colors.card }]}>
-                    <View style={[styles.colorDot, { backgroundColor: colors.separator }]} />
-                    <View style={{ flex: 1, gap: 6 }}>
-                      <Skeleton width="50%" height={14} radius={7} />
-                      <Skeleton width="35%" height={12} radius={6} />
-                    </View>
-                    <Skeleton width={72} height={14} radius={7} />
-                  </View>
-                  {i < 3 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator }} />}
+            <>
+              {/* Summary card skeleton */}
+              <Card radius={Spacing.radius.xl} padding={Spacing.lg} style={{ backgroundColor: colors.backgroundGrouped, marginBottom: Spacing.md }}>
+                <Skeleton width="40%" height={12} radius={6} />
+                <View style={{ marginTop: 8 }}>
+                  <Skeleton width="70%" height={28} radius={8} />
                 </View>
-              ))}
-            </Card>
+                <View style={{ marginTop: 8 }}>
+                  <Skeleton width="30%" height={11} radius={5} />
+                </View>
+              </Card>
+              {/* Account rows skeleton */}
+              <Card radius={Spacing.radius.xl} padding={0} style={styles.listCard}>
+                {[1, 2, 3].map((i) => (
+                  <View key={i}>
+                    <View style={[styles.accountRow, { backgroundColor: colors.card, paddingLeft: Spacing.md }]}>
+                      <View style={[styles.colorDot, { backgroundColor: colors.separator }]} />
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Skeleton width="50%" height={14} radius={7} />
+                        <Skeleton width="35%" height={12} radius={6} />
+                      </View>
+                      <Skeleton width={80} height={14} radius={7} />
+                    </View>
+                    {i < 3 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator }} />}
+                  </View>
+                ))}
+              </Card>
+            </>
           ) : accounts.length === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.emptyIcon}><Icon name="Landmark" size={38} color={colors.labelTertiary} strokeWidth={1.4} /></View>
@@ -346,6 +362,12 @@ export default function AccountsScreen() {
           )}
         </View>
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 35, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       <AddAccountSheet
         visible={addOpen}

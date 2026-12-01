@@ -148,6 +148,9 @@ export default {
   'dashboard.expenses': 'Expenses',
   'dashboard.recentTransactions': 'Recent',
   'dashboard.budgets': 'Budgets',
+  'dashboard.customizeBudgets': 'Customize',
+  'dashboard.budgetPicker.title': 'Home Budgets',
+  'dashboard.budgetPicker.hint': 'Choose up to 3 budgets to show on the home screen.',
   'dashboard.seeAll': 'See all',
   'dashboard.noTransactions': 'No transactions this month',
   'dashboard.noAccounts': 'No accounts yet',
@@ -181,6 +184,7 @@ export default {
   'transactions.add.amount': 'Amount',
   'transactions.add.category': 'Category',
   'transactions.add.account': 'Account',
+  'transactions.add.accountPlaceholder': 'Select account',
   'transactions.add.save': 'Save',
   'transactions.add.cancel': 'Cancel',
   'transactions.add.transfer': 'Transfer',
@@ -208,6 +212,7 @@ export default {
   'transactions.edit.delete': 'Delete',
   'transactions.edit.deleteTitle': 'Delete Transaction',
   'transactions.edit.deleteMessage': 'Delete "{{name}}"? This cannot be undone.',
+  'transactions.edit.thisTransaction': 'this transaction',
 
   // Budgets screen
   'budgets.empty': 'No budgets yet',

@@ -7,7 +7,8 @@ import {
   TextInput,
   useColorScheme,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
@@ -22,6 +23,7 @@ import { Icon, transactionIcon } from '@/components/ui/Icon';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { DashboardTransaction, DashboardAccount, UserCategory } from '@/types/finance';
+import { useCurrency } from '@/context/CurrencyContext';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 type FilterKey = 'all' | 'income' | 'expense' | 'transfer';
@@ -36,15 +38,19 @@ function formatAmount(tx: DashboardTransaction): string {
   return `-$${formatted}`;
 }
 
+function localDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const dy = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${dy}`;
+}
+
 function formatGroupDate(dateStr: string): string {
   if (!dateStr) return '';
   const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const todayStr = today.toISOString().split('T')[0];
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
-  if (dateStr === todayStr) return i18n.t('common.today');
-  if (dateStr === yesterdayStr) return i18n.t('common.yesterday');
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (dateStr === localDateStr(today)) return i18n.t('common.today');
+  if (dateStr === localDateStr(yesterday)) return i18n.t('common.yesterday');
   return new Date(dateStr + 'T00:00:00').toLocaleDateString(i18n.language, {
     weekday: 'long', month: 'short', day: 'numeric',
   });
@@ -52,7 +58,8 @@ function formatGroupDate(dateStr: string): string {
 
 function getCategoryLabel(category: string, categories: UserCategory[]): string {
   const cat = categories.find(c => c.name === category);
-  return cat?.label ?? category;
+  const raw = cat?.label ?? category;
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
@@ -115,6 +122,7 @@ function TxRow({
   accounts: DashboardAccount[];
   onPress: () => void;
 }) {
+  const { currency: baseCurrency } = useCurrency();
   const iconName = transactionIcon(tx.icon, tx.type, tx.category);
   const label = getCategoryLabel(tx.category, categories);
   const accountName = getAccountName(tx.account_id, accounts);
@@ -132,8 +140,10 @@ function TxRow({
         activeOpacity={0.6}
         onPress={onPress}
       >
-        <View style={[styles.txIcon, { backgroundColor: colors.fillTertiary }]}>
-          <Icon name={iconName} size={19} color={colors.labelSecondary} />
+        <View style={[styles.txIcon, {
+          backgroundColor: tx.type === 'income' ? `${colors.income}18` : tx.type === 'transfer' ? `${colors.savings}18` : colors.fillTertiary,
+        }]}>
+          <Icon name={iconName} size={19} color={tx.type === 'income' ? colors.income : tx.type === 'transfer' ? colors.savings : colors.labelSecondary} />
         </View>
         <View style={styles.txMiddle}>
           <Text variant="callout" style={{ fontWeight: '500' }}>{tx.description}</Text>
@@ -143,7 +153,7 @@ function TxRow({
           <Text variant="callout" style={{ fontWeight: '600' }} color={amountColor}>
             {amountStr}
           </Text>
-          {tx.currency !== 'COP' && (
+          {tx.currency !== baseCurrency && (
             <View style={[styles.currencyBadge, { backgroundColor: colors.fillPrimary }]}>
               <Text style={{ fontSize: 10, fontWeight: '600', color: colors.labelSecondary }}>
                 {tx.currency}
@@ -165,6 +175,8 @@ export default function TransactionsScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
+  const { currency: baseCurrency } = useCurrency();
   const { data, loading, refetch } = useTransactions();
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -212,11 +224,12 @@ export default function TransactionsScreen() {
   const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={{ flex: 1 }}>
       <RefreshScrollView
         onRefresh={() => refetch(true)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top }]}
       >
         {/* Header */}
         <View style={styles.header}>
@@ -320,7 +333,7 @@ export default function TransactionsScreen() {
                 activeOpacity={0.7}
               >
                 <Text variant="subheadline" color={selectedMonth === m ? colors.tintForeground : colors.labelSecondary}>
-                  {new Date(m + '-02').toLocaleDateString(i18n.language, { month: 'short', year: 'numeric' })}
+                  {new Date(m + '-02T00:00:00').toLocaleDateString(i18n.language, { month: 'short', year: 'numeric' })}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -370,6 +383,12 @@ export default function TransactionsScreen() {
           );
         })}
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 20, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       {/* FAB */}
       <TouchableOpacity

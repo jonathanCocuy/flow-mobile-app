@@ -6,8 +6,9 @@ import {
   useColorScheme,
   Text as RNText,
   Platform,
+  Modal,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path } from 'react-native-svg';
@@ -29,6 +30,7 @@ import { GettingStartedChecklist } from '@/components/GettingStartedChecklist';
 import { BalanceExpandCard } from '@/components/BalanceExpandCard';
 import { NotificationsSheet, fetchUnreadCount } from '@/components/NotificationsSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { BudgetWithProgress, DashboardTransaction, UserCategory, SavingsGoal } from '@/types/finance';
@@ -51,22 +53,27 @@ function formatCurrency(value: number, compact = false): string {
   return `$${formatted}`;
 }
 
+function localDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const dy = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${dy}`;
+}
+
 function formatTxDate(dateStr: string): string {
   if (!dateStr) return '';
   const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const todayStr = today.toISOString().split('T')[0];
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
-  if (dateStr === todayStr) return i18n.t('common.today');
-  if (dateStr === yesterdayStr) return i18n.t('common.yesterday');
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (dateStr === localDateStr(today)) return i18n.t('common.today');
+  if (dateStr === localDateStr(yesterday)) return i18n.t('common.yesterday');
   return new Date(dateStr + 'T00:00:00').toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' });
 }
 
 
 function getCategoryLabel(category: string, categories: UserCategory[]): string {
   const cat = categories.find(c => c.name === category);
-  return cat?.label ?? category;
+  const raw = cat?.label ?? category;
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
@@ -178,6 +185,7 @@ export default function DashboardScreen() {
   const { user } = useAuth();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const { data, loading, refetch } = useDashboard();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [noAccountDialogVisible, setNoAccountDialogVisible] = useState(false);
@@ -187,6 +195,8 @@ export default function DashboardScreen() {
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [pinnedBudgetCategories, setPinnedBudgetCategories] = useState<string[] | null>(null);
+  const [budgetPickerOpen, setBudgetPickerOpen] = useState(false);
 
   const refreshUnread = React.useCallback(() => {
     fetchUnreadCount().then(setUnread);
@@ -198,6 +208,9 @@ export default function DashboardScreen() {
   useEffect(() => {
     AsyncStorage.getItem('@flowx_balance_visible').then(val => {
       if (val !== null) setBalanceVisible(val === 'true');
+    });
+    AsyncStorage.getItem('@flowx_home_budgets').then(val => {
+      if (val) { try { setPinnedBudgetCategories(JSON.parse(val)); } catch {} }
     });
   }, []);
 
@@ -226,6 +239,15 @@ export default function DashboardScreen() {
 
   const savings = data.currentMonthIncome - data.currentMonthExpenses;
 
+  const displayBudgets = React.useMemo(() => {
+    if (pinnedBudgetCategories && pinnedBudgetCategories.length > 0) {
+      return pinnedBudgetCategories
+        .map(cat => data.budgets.find(b => b.category === cat))
+        .filter((b): b is BudgetWithProgress => !!b);
+    }
+    return data.budgets.slice(0, 3);
+  }, [data.budgets, pinnedBudgetCategories]);
+
   const handleOpenAddTransaction = () => {
     if (data.accounts.length === 0) {
       setNoAccountDialogVisible(true);
@@ -242,11 +264,12 @@ export default function DashboardScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={{ flex: 1 }}>
       <RefreshScrollView
         onRefresh={() => refetch(true)}
         style={{ flex: 1 }}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
@@ -414,9 +437,14 @@ export default function DashboardScreen() {
           <View style={styles.sectionWithHeader}>
             <View style={styles.sectionHeader}>
               <Text variant="title3">{t('dashboard.budgets')}</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/budgets')}>
-                <Text variant="subheadline" color={colors.tint}>{t('dashboard.seeAll')}</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+                <TouchableOpacity onPress={() => setBudgetPickerOpen(true)}>
+                  <Text variant="subheadline" color={colors.labelSecondary}>{t('dashboard.customizeBudgets')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => router.push('/(tabs)/budgets')}>
+                  <Text variant="subheadline" color={colors.tint}>{t('dashboard.seeAll')}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
             <Card radius={Spacing.radius.lg} padding={0}>
               {loading ? (
@@ -435,13 +463,13 @@ export default function DashboardScreen() {
                   ))}
                 </View>
               ) : (
-                data.budgets.map((budget, index) => (
+                displayBudgets.map((budget, index) => (
                   <BudgetRow
                     key={budget.id}
                     budget={budget}
                     categories={data.categories}
                     colors={colors}
-                    isLast={index === data.budgets.length - 1}
+                    isLast={index === displayBudgets.length - 1}
                   />
                 ))
               )}
@@ -531,6 +559,12 @@ export default function DashboardScreen() {
           </Card>
         </View>
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 20, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       <NotificationsSheet
         visible={notifOpen}
@@ -577,6 +611,19 @@ export default function DashboardScreen() {
         cancelLabel={t('common.cancel')}
         onConfirm={() => { setNoAccountDialogVisible(false); setAccountSheetOpen(true); }}
         onCancel={() => setNoAccountDialogVisible(false)}
+      />
+      <BudgetPickerModal
+        visible={budgetPickerOpen}
+        budgets={data.budgets}
+        categories={data.categories}
+        pinned={pinnedBudgetCategories}
+        colors={colors}
+        onClose={() => setBudgetPickerOpen(false)}
+        onSave={cats => {
+          setPinnedBudgetCategories(cats.length ? cats : null);
+          AsyncStorage.setItem('@flowx_home_budgets', JSON.stringify(cats));
+          setBudgetPickerOpen(false);
+        }}
       />
     </SafeAreaView>
   );
@@ -645,13 +692,19 @@ function BudgetRow({
   const pct = Math.min(budget.percentage, 100);
   const barColor = budget.isOverBudget ? colors.expense : budget.percentage > 80 ? colors.tintOrange : colors.tintGreen;
   const label = getCategoryLabel(budget.category, categories);
+  const cat = categories.find(c => c.name === budget.category);
+  const catColor = cat?.color ?? colors.tint;
+  const catIcon = (cat?.icon ?? 'Tag') as Parameters<typeof Icon>[0]['name'];
 
   return (
     <>
       <View style={[styles.budgetItem, { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2 }]}>
-        <View style={styles.budgetLeft}>
-          <Text variant="callout">{label}</Text>
-          <View style={[styles.progressTrack, { backgroundColor: colors.fillPrimary }]}>
+        <View style={[styles.txIcon, { backgroundColor: `${catColor}20` }]}>
+          <Icon name={catIcon} size={18} color={catColor} />
+        </View>
+        <View style={[styles.budgetLeft, { flex: 1, marginLeft: Spacing.xs }]}>
+          <Text variant="callout" style={{ fontWeight: '500' }}>{label}</Text>
+          <View style={[styles.progressTrack, { backgroundColor: colors.fillPrimary, marginTop: 4 }]}>
             <View style={[styles.progressFill, { backgroundColor: barColor, width: `${pct}%` }]} />
           </View>
         </View>
@@ -674,6 +727,7 @@ function BudgetRow({
 function GoalRow({ goal, colors, isLast }: { goal: SavingsGoal; colors: AppColors; isLast: boolean }) {
   const pct = goal.target_amount > 0 ? Math.min((goal.current_amount / goal.target_amount) * 100, 100) : 0;
   const iconName = (goal.icon ?? 'Target') as Parameters<typeof Icon>[0]['name'];
+  const fillColor = pct >= 100 ? colors.income : colors.savings;
   return (
     <>
       <TouchableOpacity
@@ -681,13 +735,13 @@ function GoalRow({ goal, colors, isLast }: { goal: SavingsGoal; colors: AppColor
         activeOpacity={0.6}
         onPress={() => { router.push('/goals'); }}
       >
-        <View style={[styles.txIcon, { backgroundColor: `${colors.tint}18` }]}>
-          <Icon name={iconName} size={18} color={colors.tint} />
+        <View style={[styles.txIcon, { backgroundColor: `${fillColor}18` }]}>
+          <Icon name={iconName} size={18} color={fillColor} />
         </View>
         <View style={[styles.budgetLeft, { flex: 1, marginLeft: Spacing.xs }]}>
           <Text variant="callout" style={{ fontWeight: '500' }}>{goal.name}</Text>
           <View style={[styles.progressTrack, { backgroundColor: colors.fillPrimary, marginTop: 4 }]}>
-            <View style={[styles.progressFill, { backgroundColor: colors.income, width: `${pct}%` }]} />
+            <View style={[styles.progressFill, { backgroundColor: fillColor, width: `${pct}%` }]} />
           </View>
         </View>
         <View style={styles.budgetRight}>
@@ -723,6 +777,9 @@ function TransactionRow({
   const label = getCategoryLabel(tx.category, categories);
   const displayAmount = tx.amount * (tx.exchange_rate ?? 1);
   const isIncome = tx.type === 'income';
+  const isTransfer = tx.type === 'transfer';
+  const iconBg = isIncome ? `${colors.income}18` : isTransfer ? `${colors.savings}18` : colors.fillTertiary;
+  const iconColor = isIncome ? colors.income : isTransfer ? colors.savings : colors.labelSecondary;
 
   return (
     <>
@@ -731,8 +788,8 @@ function TransactionRow({
         activeOpacity={0.6}
         onPress={onPress}
       >
-        <View style={[styles.txIcon, { backgroundColor: isIncome ? `${colors.income}18` : colors.fillTertiary }]}>
-          <Icon name={iconName} size={18} color={isIncome ? colors.income : colors.labelSecondary} />
+        <View style={[styles.txIcon, { backgroundColor: iconBg }]}>
+          <Icon name={iconName} size={18} color={iconColor} />
         </View>
         <View style={styles.txMiddle}>
           <Text variant="callout" style={{ fontWeight: '500' }}>{tx.description}</Text>
@@ -755,6 +812,131 @@ function TransactionRow({
     </>
   );
 }
+
+// ── BudgetPickerModal ─────────────────────────────────────────────────────────
+
+function BudgetPickerModal({
+  visible,
+  budgets,
+  categories,
+  pinned,
+  colors,
+  onClose,
+  onSave,
+}: {
+  visible: boolean;
+  budgets: BudgetWithProgress[];
+  categories: UserCategory[];
+  pinned: string[] | null;
+  colors: AppColors;
+  onClose: () => void;
+  onSave: (cats: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [selected, setSelected] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (visible) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelected(pinned ?? budgets.slice(0, 3).map(b => b.category));
+    }
+  }, [visible, pinned, budgets]);
+
+  function toggle(cat: string) {
+    setSelected(prev => {
+      if (prev.includes(cat)) return prev.filter(c => c !== cat);
+      if (prev.length >= 3) return prev;
+      return [...prev, cat];
+    });
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={pickerStyles.overlay} activeOpacity={1} onPress={onClose}>
+        <TouchableOpacity activeOpacity={1} style={[pickerStyles.card, { backgroundColor: colors.backgroundGroupedSecondary }]}>
+          <Text variant="headline" style={{ marginBottom: 4 }}>{t('dashboard.budgetPicker.title')}</Text>
+          <Text variant="footnote" color={colors.labelSecondary} style={{ marginBottom: Spacing.md }}>
+            {t('dashboard.budgetPicker.hint')}
+          </Text>
+          {budgets.map(budget => {
+            const cat = categories.find(c => c.name === budget.category);
+            const catColor = cat?.color ?? colors.tint;
+            const catIcon = (cat?.icon ?? 'Tag') as Parameters<typeof Icon>[0]['name'];
+            const label = getCategoryLabel(budget.category, categories);
+            const isSelected = selected.includes(budget.category);
+            const isDisabled = !isSelected && selected.length >= 3;
+            return (
+              <TouchableOpacity
+                key={budget.id}
+                onPress={() => toggle(budget.category)}
+                style={[pickerStyles.row, { opacity: isDisabled ? 0.4 : 1 }]}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.txIcon, { backgroundColor: `${catColor}20` }]}>
+                  <Icon name={catIcon} size={18} color={catColor} />
+                </View>
+                <Text variant="callout" style={{ flex: 1, marginLeft: Spacing.sm, fontWeight: '500' }}>{label}</Text>
+                <View style={[
+                  pickerStyles.checkbox,
+                  {
+                    backgroundColor: isSelected ? catColor : 'transparent',
+                    borderColor: isSelected ? catColor : colors.separator,
+                  },
+                ]}>
+                  {isSelected && (
+                    <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
+                      <Path d="M20 6L9 17l-5-5" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+          <TouchableOpacity
+            style={[pickerStyles.doneBtn, { backgroundColor: colors.tint }]}
+            onPress={() => onSave(selected)}
+            activeOpacity={0.85}
+          >
+            <Text variant="headline" color={colors.tintForeground}>{t('common.done')}</Text>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+const pickerStyles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.screenHorizontal,
+  },
+  card: {
+    borderRadius: Spacing.radius.xl,
+    padding: Spacing.lg,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: Spacing.sm,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneBtn: {
+    height: 48,
+    borderRadius: Spacing.radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: Spacing.md,
+  },
+});
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 

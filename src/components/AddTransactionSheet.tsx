@@ -30,6 +30,8 @@ import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput } from '@/utils/amount';
 import type { DashboardAccount, UserCategory } from '@/types/finance';
 import { CategoryModal } from '@/components/CategoryModal';
+import { useCurrency } from '@/context/CurrencyContext';
+import { SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/constants/currencies';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -94,6 +96,9 @@ export function AddTransactionSheet({
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const { currency: baseCurrency } = useCurrency();
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(baseCurrency);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
 
   const [txType, setTxType] = useState<TxType>('expense');
   const [iconName, setIconName] = useState('');
@@ -122,15 +127,17 @@ export function AddTransactionSheet({
       setSelectedDate(new Date());
       setShowEmojiPicker(false);
       setSelectedCategory(null);
-      setSelectedAccountId(accounts[0]?.id ?? null);
+      setSelectedAccountId(null);
       setDestinationAccountId(null);
       setErrors({});
       setServerError(null);
       setSaving(false);
       setIsShared(false);
       setSharedGroupId(null);
+      setSelectedCurrency(baseCurrency);
+      setCurrencyOpen(false);
     }
-  }, [visible, accounts]);
+  }, [visible, accounts, baseCurrency]);
 
   // RLS already scopes this to groups the user owns or belongs to.
   useEffect(() => {
@@ -165,8 +172,8 @@ export function AddTransactionSheet({
 
   // PanResponder created each render (acceptable — component renders rarely)
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 100 || vy > 0.8) {
@@ -233,7 +240,7 @@ export function AddTransactionSheet({
           category:    selectedCategory!.name,
           type:        txType,
           date:        dateISO,
-          currency:    'USD',
+          currency:    selectedCurrency,
           exchange_rate: 1,
           group_id:    shareWithGroup ? sharedGroupId : null,
         };
@@ -296,9 +303,9 @@ export function AddTransactionSheet({
             <View style={StyleSheet.absoluteFill} />
           </TouchableWithoutFeedback>
 
-            <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]}>
+            <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]} {...panResponder.panHandlers}>
               {/* Handle — drag here to close */}
-              <View style={styles.handleZone} {...panResponder.panHandlers}>
+              <View style={styles.handleZone}>
                 <View style={[styles.handle, { backgroundColor: colors.separator }]} />
               </View>
 
@@ -383,23 +390,64 @@ export function AddTransactionSheet({
                   ) : null}
                 </View>
 
-                {/* Amount */}
-                <View style={styles.fieldGroup}>
+                {/* Amount + Currency */}
+                <View style={[styles.fieldGroup, currencyOpen && { zIndex: 100 }]}>
                   <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                     {t('transactions.add.amount').toUpperCase()}
                   </Text>
-                  <View style={[styles.amountRow, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
-                    <Text variant="title3" color={colors.labelSecondary} style={{ marginLeft: Spacing.md }}>$</Text>
-                    <TextInput
-                      style={[styles.amountInput, { color: colors.label }]}
-                      placeholder="0.00"
-                      placeholderTextColor={colors.labelTertiary}
-                      value={amount}
-                      onChangeText={v => { setAmount(formatAmountInput(v)); setErrors(e => ({ ...e, amount: '' })); }}
-                      onFocus={onKbFocus}
-                      keyboardType="decimal-pad"
-                      returnKeyType="done"
-                    />
+                  <View style={{ position: 'relative' }}>
+                    <View style={[styles.amountRow, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
+                      <Text variant="title3" color={colors.labelSecondary} style={{ marginLeft: Spacing.md }}>$</Text>
+                      <TextInput
+                        style={[styles.amountInput, { color: colors.label }]}
+                        placeholder="0.00"
+                        placeholderTextColor={colors.labelTertiary}
+                        value={amount}
+                        onChangeText={v => { setAmount(formatAmountInput(v)); setErrors(e => ({ ...e, amount: '' })); }}
+                        onFocus={onKbFocus}
+                        keyboardType="decimal-pad"
+                        returnKeyType="done"
+                      />
+                      <TouchableOpacity
+                        onPress={() => setCurrencyOpen(o => !o)}
+                        style={[styles.currencyBtn, { borderLeftColor: colors.separator }]}
+                        activeOpacity={0.7}
+                      >
+                        <Text variant="footnote" style={{ fontWeight: '600' }} color={colors.tint}>
+                          {selectedCurrency}
+                        </Text>
+                        <Svg width={10} height={10} viewBox="0 0 24 24" fill="none">
+                          <Path d={currencyOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'} stroke={colors.tint} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                        </Svg>
+                      </TouchableOpacity>
+                    </View>
+                    {currencyOpen && (
+                      <View style={[styles.currencyDropdown, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+                        {SUPPORTED_CURRENCIES.map((c, i) => {
+                          const active = selectedCurrency === c;
+                          return (
+                            <TouchableOpacity
+                              key={c}
+                              onPress={() => { setSelectedCurrency(c); setCurrencyOpen(false); }}
+                              style={[
+                                styles.currencyOption,
+                                i < SUPPORTED_CURRENCIES.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+                              ]}
+                              activeOpacity={0.7}
+                            >
+                              <Text variant="callout" color={active ? colors.tint : colors.label} style={{ fontWeight: active ? '700' : '400' }}>
+                                {c}
+                              </Text>
+                              {active && (
+                                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                                  <Path d="M20 6L9 17l-5-5" stroke={colors.tint} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                                </Svg>
+                              )}
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
                   </View>
                   {errors.amount ? (
                     <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.amount}</Text>
@@ -488,6 +536,7 @@ export function AddTransactionSheet({
                     selectedId={selectedAccountId}
                     onSelect={id => { setSelectedAccountId(id); setErrors(e => ({ ...e, account: '' })); }}
                     colors={colors}
+                    placeholder={t('transactions.add.accountPlaceholder')}
                   />
                   {errors.account ? (
                     <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.account}</Text>
@@ -614,11 +663,13 @@ function AccountSelect({
   selectedId,
   onSelect,
   colors,
+  placeholder,
 }: {
   accounts: DashboardAccount[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   colors: AppColors;
+  placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selected = accounts.find(a => a.id === selectedId);
@@ -639,7 +690,7 @@ function AccountSelect({
             </View>
           </>
         ) : (
-          <Text variant="callout" color={colors.labelTertiary} style={{ flex: 1 }}>—</Text>
+          <Text variant="callout" color={colors.labelTertiary} style={{ flex: 1 }}>{placeholder ?? '—'}</Text>
         )}
         <ChevronDownIcon color={open ? colors.tint : colors.labelTertiary} />
       </TouchableOpacity>
@@ -805,6 +856,38 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: Spacing.md,
     gap: Spacing.sm,
+  },
+
+  currencyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    height: 52,
+  },
+  currencyDropdown: {
+    position: 'absolute',
+    top: 56,
+    left: 0,
+    right: 0,
+    borderRadius: Spacing.radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    zIndex: 100,
+  },
+  currencyOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
   },
 
   categoryScroll: { gap: Spacing.xs, paddingRight: 4 },

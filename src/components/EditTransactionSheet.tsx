@@ -28,6 +28,8 @@ import { Icon, isKnownIcon, transactionIcon } from '@/components/ui/Icon';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import type { DashboardTransaction, DashboardAccount, UserCategory } from '@/types/finance';
+import { useCurrency } from '@/context/CurrencyContext';
+import { SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/constants/currencies';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -92,6 +94,7 @@ export function EditTransactionSheet({
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const { currency: baseCurrency } = useCurrency();
 
   const [txType, setTxType] = useState<TxType>('expense');
   const [iconName, setIconName] = useState('');
@@ -105,6 +108,8 @@ export function EditTransactionSheet({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(baseCurrency);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -121,6 +126,9 @@ export function EditTransactionSheet({
     setSelectedCategory(categories.find(c => c.name === transaction.category) ?? null);
     setSelectedAccountId(transaction.account_id);
     setDestinationAccountId(transaction.destination_account_id ?? null);
+    const txCurrency = transaction.currency as SupportedCurrency;
+    setSelectedCurrency((SUPPORTED_CURRENCIES as readonly string[]).includes(txCurrency) ? txCurrency : baseCurrency);
+    setCurrencyOpen(false);
     setErrors({});
     setServerError(null);
     setSaving(false);
@@ -147,8 +155,8 @@ export function EditTransactionSheet({
 
   // PanResponder created each render (acceptable — component renders rarely)
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 100 || vy > 0.8) {
@@ -194,6 +202,7 @@ export function EditTransactionSheet({
         category: txType !== 'transfer' ? selectedCategory!.name : transaction.category,
         type: txType,
         date: dateISO,
+        currency: selectedCurrency,
         account_id: selectedAccountId,
         destination_account_id: txType === 'transfer' ? destinationAccountId : null,
       }).eq('id', transaction.id);
@@ -211,6 +220,8 @@ export function EditTransactionSheet({
     try {
       const { error } = await supabase.from('transactions').delete().eq('id', transaction.id);
       if (error) { setServerError(error.message); setDeleting(false); setShowDeleteConfirm(false); return; }
+      setShowDeleteConfirm(false);
+      setDeleting(false);
       onSuccess();
     } catch (e) {
       setServerError(e instanceof Error ? e.message : 'Unknown error');
@@ -240,8 +251,8 @@ export function EditTransactionSheet({
             <View style={StyleSheet.absoluteFill} />
           </TouchableWithoutFeedback>
 
-            <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]}>
-              <View style={styles.handleZone} {...panResponder.panHandlers}>
+            <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]} {...panResponder.panHandlers}>
+              <View style={styles.handleZone}>
                 <View style={[styles.handle, { backgroundColor: colors.separator }]} />
               </View>
 
@@ -328,22 +339,63 @@ export function EditTransactionSheet({
                 </View>
 
                 {/* Amount */}
-                <View style={styles.fieldGroup}>
+                <View style={[styles.fieldGroup, currencyOpen && { zIndex: 100 }]}>
                   <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                     {t('transactions.add.amount').toUpperCase()}
                   </Text>
-                  <View style={[styles.amountRow, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
-                    <Text variant="title3" color={colors.labelSecondary} style={{ marginLeft: Spacing.md }}>$</Text>
-                    <TextInput
-                      style={[styles.amountInput, { color: colors.label }]}
-                      placeholder="0.00"
-                      placeholderTextColor={colors.labelTertiary}
-                      value={amount}
-                      onChangeText={v => { setAmount(formatAmountInput(v)); setErrors(e => ({ ...e, amount: '' })); }}
-                      onFocus={onKbFocus}
-                      keyboardType="decimal-pad"
-                      returnKeyType="done"
-                    />
+                  <View style={{ position: 'relative' }}>
+                    <View style={[styles.amountRow, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
+                      <Text variant="title3" color={colors.labelSecondary} style={{ marginLeft: Spacing.md }}>$</Text>
+                      <TextInput
+                        style={[styles.amountInput, { color: colors.label }]}
+                        placeholder="0.00"
+                        placeholderTextColor={colors.labelTertiary}
+                        value={amount}
+                        onChangeText={v => { setAmount(formatAmountInput(v)); setErrors(e => ({ ...e, amount: '' })); }}
+                        onFocus={onKbFocus}
+                        keyboardType="decimal-pad"
+                        returnKeyType="done"
+                      />
+                      <TouchableOpacity
+                        onPress={() => setCurrencyOpen(o => !o)}
+                        style={[styles.currencyBtn, { borderLeftColor: colors.separator }]}
+                        activeOpacity={0.7}
+                      >
+                        <Text variant="footnote" style={{ fontWeight: '600' }} color={colors.tint}>
+                          {selectedCurrency}
+                        </Text>
+                        <Svg width={10} height={10} viewBox="0 0 24 24" fill="none">
+                          <Path d={currencyOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'} stroke={colors.tint} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                        </Svg>
+                      </TouchableOpacity>
+                    </View>
+                    {currencyOpen && (
+                      <View style={[styles.currencyDropdown, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+                        {SUPPORTED_CURRENCIES.map((c, i) => {
+                          const active = selectedCurrency === c;
+                          return (
+                            <TouchableOpacity
+                              key={c}
+                              onPress={() => { setSelectedCurrency(c); setCurrencyOpen(false); }}
+                              style={[
+                                styles.currencyOption,
+                                i < SUPPORTED_CURRENCIES.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+                              ]}
+                              activeOpacity={0.7}
+                            >
+                              <Text variant="callout" color={active ? colors.tint : colors.label} style={{ fontWeight: active ? '700' : '400' }}>
+                                {c}
+                              </Text>
+                              {active && (
+                                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                                  <Path d="M20 6L9 17l-5-5" stroke={colors.tint} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                                </Svg>
+                              )}
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
                   </View>
                   {errors.amount ? (
                     <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.amount}</Text>
@@ -478,7 +530,7 @@ export function EditTransactionSheet({
       <ConfirmDialog
         visible={showDeleteConfirm}
         title={t('transactions.edit.deleteTitle')}
-        message={t('transactions.edit.deleteMessage', { name: transaction?.description ?? '' })}
+        message={t('transactions.edit.deleteMessage', { name: transaction?.description?.trim() || t('transactions.edit.thisTransaction', 'esta transacción') })}
         confirmLabel={t('transactions.edit.delete')}
         destructive
         loading={deleting}
@@ -602,6 +654,37 @@ const styles = StyleSheet.create({
   descInput: { flex: 1, height: 52, paddingHorizontal: Spacing.sm, fontSize: 16 },
   amountRow: { flexDirection: 'row', alignItems: 'center', height: 52, overflow: 'hidden' },
   amountInput: { flex: 1, height: 52, paddingHorizontal: Spacing.sm, fontSize: 20, fontWeight: '600' },
+  currencyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    height: 52,
+  },
+  currencyDropdown: {
+    position: 'absolute',
+    top: 56,
+    left: 0,
+    right: 0,
+    borderRadius: Spacing.radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    zIndex: 100,
+  },
+  currencyOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+  },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',

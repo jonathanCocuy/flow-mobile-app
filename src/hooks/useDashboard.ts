@@ -134,7 +134,6 @@ export function useDashboard() {
           }
         })
         .sort((a, b) => b.percentage - a.percentage)
-        .slice(0, 3)
 
       const allBudgets = budgetsRes.data ?? []
 

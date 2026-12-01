@@ -45,8 +45,8 @@ export function ExportSheet({ visible, onClose }: Props) {
   }
 
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 80 || vy > 0.8) {
@@ -119,8 +119,8 @@ export function ExportSheet({ visible, onClose }: Props) {
         <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]}>
-          <View style={styles.handleZone} {...panResponder.panHandlers}>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+          <View style={styles.handleZone}>
             <View style={[styles.handle, { backgroundColor: colors.separator }]} />
           </View>
           <View style={styles.body}>

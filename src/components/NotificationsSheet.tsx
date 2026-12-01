@@ -81,9 +81,10 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
     });
   }
 
+  // eslint-disable-next-line react-hooks/refs
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponderCapture: (_, { dy }) => scrollY.current === 0 && dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 100 || vy > 0.8) {
@@ -98,6 +99,8 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
 
   // Held in a ref so `load` stays stable even when the parent passes an inline
   // callback — otherwise the open effect would re-run on every parent render.
+  const scrollY = useRef(0);
+
   const onChangedRef = useRef(onChanged);
   useEffect(() => { onChangedRef.current = onChanged; }, [onChanged]);
 
@@ -201,8 +204,8 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY }] }]}>
-          <View style={styles.handleZone} {...panResponder.panHandlers}>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+          <View style={styles.handleZone}>
             <View style={[styles.handle, { backgroundColor: colors.separator }]} />
           </View>
 
@@ -217,6 +220,8 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
+            onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+            scrollEventThrottle={16}
           >
             {!!error && (
               <Text variant="caption1" color={colors.expense} align="center" style={{ marginBottom: Spacing.sm }}>

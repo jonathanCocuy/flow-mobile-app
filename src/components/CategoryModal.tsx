@@ -99,8 +99,8 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
   }
 
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 100 || vy > 0.8) {
@@ -166,8 +166,8 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
         <TouchableWithoutFeedback onPress={dismissSheet}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
-          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]}>
-            <View style={styles.handleZone} {...panResponder.panHandlers}>
+          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]} {...panResponder.panHandlers}>
+            <View style={styles.handleZone}>
               <View style={[styles.handle, { backgroundColor: colors.fillPrimary }]} />
             </View>
             <View style={styles.header}>

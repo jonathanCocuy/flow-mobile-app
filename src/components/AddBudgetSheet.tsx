@@ -95,8 +95,8 @@ export function AddBudgetSheet({ visible, onClose, onSuccess, onDelete, categori
   }
 
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
       if (dy > 100 || vy > 0.8) {
@@ -158,9 +158,9 @@ export function AddBudgetSheet({ visible, onClose, onSuccess, onDelete, categori
               styles.sheet,
               { backgroundColor: colors.backgroundGrouped, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] },
             ]}
-          >
+          {...panResponder.panHandlers}>
             {/* Handle — drag to close */}
-            <View style={styles.handleZone} {...panResponder.panHandlers}>
+            <View style={styles.handleZone}>
               <View style={[styles.handle, { backgroundColor: colors.separator }]} />
             </View>
 

@@ -4,7 +4,8 @@ import {
   Modal, Animated, PanResponder, Dimensions, TouchableWithoutFeedback,
   Platform, TextInput, Pressable, Image, ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFocusEffect, router } from 'expo-router';
@@ -310,6 +311,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const { signOut, user } = useAuth();
 
   const [categories, setCategories] = useState<CategoryData[]>([]);
@@ -449,8 +451,9 @@ export default function ProfileScreen() {
   const initials = displayName.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
-      <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={{ flex: 1 }}>
+      <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, paddingTop: insets.top }}>
         <View style={styles.header}>
           <Text variant="largeTitle">{t('tabs.profile')}</Text>
         </View>
@@ -696,6 +699,12 @@ export default function ProfileScreen() {
           FlowX v1.0.0
         </Text>
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 20, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       <CategoryModal
         visible={categoryModalVisible}

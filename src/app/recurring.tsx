@@ -3,7 +3,8 @@ import {
   ScrollView, View, StyleSheet, TouchableOpacity, useColorScheme,
   Modal, KeyboardAvoidingView, Platform, TextInput, Switch, Animated, PanResponder,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path } from 'react-native-svg';
@@ -650,6 +651,7 @@ export default function RecurringScreen() {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
   const [templates, setTemplates] = useState<RecurringTemplate[]>([]);
@@ -693,8 +695,8 @@ export default function RecurringScreen() {
   const inactiveCount = templates.filter(tpl => !tpl.is_active).length;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
+      <View style={[styles.header, { paddingTop: insets.top }]}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
           <BackIcon color={colors.label} />
         </TouchableOpacity>
@@ -707,7 +709,7 @@ export default function RecurringScreen() {
           <PlusIcon color={colors.tintForeground} />
         </TouchableOpacity>
       </View>
-
+      <View style={{ flex: 1 }}>
       <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {loading ? (
           <RecurringSkeleton />
@@ -828,6 +830,12 @@ export default function RecurringScreen() {
           </>
         )}
       </RefreshScrollView>
+      <LinearGradient
+        colors={[colors.backgroundGrouped, `${colors.backgroundGrouped}00`]}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 35, zIndex: 10 }}
+        pointerEvents="none"
+      />
+      </View>
 
       <RecurringSheet
         visible={sheetOpen}
