@@ -5,11 +5,6 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "backgroundColor": "#09090b",
-      "resizeMode": "contain"
-    },
     "userInterfaceStyle": "automatic",
     "scheme": "flowx",
     "ios": {
@@ -35,6 +30,19 @@
     "plugins": [
       "expo-router",
       "expo-dev-client",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#09090b",
+          "resizeMode": "contain",
+          "imageWidth": 200,
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#09090b"
+          }
+        }
+      ],
       "expo-font",
       "expo-secure-store",
       "expo-web-browser",
@@ -62,7 +70,8 @@
           }
         }
       }],
-      "./plugins/withTranslucentActivity"
+      "./plugins/withTranslucentActivity",
+      "./plugins/withAgp9Workarounds"
     ],
     "experiments": {
       "typedRoutes": true

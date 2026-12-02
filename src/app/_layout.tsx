@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
-import { addListener as addQuickActionListener, initial as quickActionInitial, setItems as setQuickActionItems } from 'expo-quick-actions';
+import {
+  QUICK_ADD_HREF,
+  launchedFromQuickAdd,
+  onQuickAction,
+  registerQuickActions,
+} from '@/lib/quickActions';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -27,6 +32,7 @@ import {
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { CurrencyProvider } from '@/context/CurrencyContext';
+import { Colors } from '@/constants/Colors';
 import { SplashView } from '@/components/SplashView';
 import {
   setupNotificationHandler,
@@ -34,7 +40,12 @@ import {
   addNotificationListeners,
 } from '@/lib/notifications';
 
-SplashScreen.preventAutoHideAsync();
+// A shortcut launch has to reveal the launcher behind the sheet, so the splash
+// screen is left to auto-hide as soon as the (transparent) root view appears
+// instead of being held until the app has finished booting.
+if (!launchedFromQuickAdd) {
+  SplashScreen.preventAutoHideAsync();
+}
 
 // Set up foreground notification behavior before any notification can arrive.
 setupNotificationHandler();
@@ -78,27 +89,19 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading || !user) return;
 
-    setQuickActionItems([{
-      title: 'Nueva transacción',
-      subtitle: 'Agregar gasto, ingreso o transferencia',
-      id: '0',
-      icon: 'ic_add_transaction',
-      params: { href: '/quick-add' },
-    }]);
+    registerQuickActions();
 
-    // Cold-start: app was launched from a quick action.
-    if (!quickActionHandled.current && quickActionInitial?.params?.href) {
+    // Cold start: replace, so nothing sits below the sheet and the transparent
+    // window shows the launcher. Closing it exits back to the launcher.
+    if (launchedFromQuickAdd && !quickActionHandled.current) {
       quickActionHandled.current = true;
-      router.replace(quickActionInitial.params.href as Parameters<typeof router.replace>[0]);
+      router.replace(QUICK_ADD_HREF);
     }
 
-    // Foreground: app was already running when the action fired.
-    const sub = addQuickActionListener((action) => {
-      if (action.params?.href) {
-        router.replace(action.params.href as Parameters<typeof router.replace>[0]);
-      }
+    // Already running: push, so the app stays visible under the sheet.
+    return onQuickAction((href) => {
+      router.push(href as Parameters<typeof router.push>[0]);
     });
-    return () => sub.remove();
   }, [loading, user, router]);
 
   return <>{children}</>;
@@ -108,6 +111,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 function RootLayoutInner() {
   const { loading: authLoading } = useAuth();
   const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
   const [i18nReady, setI18nReady] = useState(false);
 
   const [fontsLoaded, fontError] = useFonts({
@@ -126,27 +130,44 @@ function RootLayoutInner() {
   }, []);
 
   useEffect(() => {
+    if (launchedFromQuickAdd) return;
     if ((fontsLoaded || fontError) && i18nReady && !authLoading) {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError, i18nReady, authLoading]);
 
   if ((!fontsLoaded && !fontError) || !i18nReady || authLoading) {
-    return <SplashView />;
+    // Stay transparent while a shortcut launch boots, so the launcher shows
+    // through and the sheet is the only thing that animates in.
+    return launchedFromQuickAdd ? null : <SplashView />;
   }
 
   return (
     <I18nextProvider i18n={i18n}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <AuthGate>
-        <Stack screenOptions={{ headerShown: false }}>
+        {/* The Android window is translucent so quick-add can show the
+            launcher, so every other screen has to paint its own background. */}
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="accounts" />
           <Stack.Screen name="split" />
           <Stack.Screen name="split-detail" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="onboarding" />
-          <Stack.Screen name="quick-add" options={{ animation: 'fade' }} />
+          <Stack.Screen
+            name="quick-add"
+            options={{
+              presentation: 'transparentModal',
+              animation: 'fade',
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
           <Stack.Screen name="+not-found" options={{ headerShown: true, title: 'Not Found' }} />
         </Stack>
       </AuthGate>

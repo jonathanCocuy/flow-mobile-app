@@ -1,43 +1,42 @@
 const { withAndroidStyles } = require('@expo/config-plugins');
 
 /**
- * Makes the Android MainActivity window translucent so that transparent
- * React Native screens (e.g. the Quick Action quick-add screen) show the
- * launcher / previous content behind them instead of a white/black background.
+ * Makes the Android window translucent so transparent React Native screens
+ * (the Quick Action quick-add sheet) show the launcher behind them.
  *
- * Every screen that should be opaque must set its own backgroundColor.
- * SplashView, (tabs), and (auth) all do this already.
+ * `windowIsTranslucent` alone is not enough: without clearing
+ * `windowBackground`, AppTheme inherits the opaque `?android:colorBackground`
+ * from Theme.AppCompat.DayNight and the sheet renders over white.
+ *
+ * Because the window no longer paints anything, the root Stack sets an opaque
+ * `contentStyle` for every screen and only quick-add opts back out.
  */
+const ITEMS = {
+  'android:windowIsTranslucent': 'true',
+  'android:windowBackground': '@android:color/transparent',
+};
+
 module.exports = function withTranslucentActivity(config) {
   return withAndroidStyles(config, (config) => {
     const styles = config.modResults.resources?.style;
-    if (!Array.isArray(styles) || !styles.length) return config;
+    const appTheme =
+      Array.isArray(styles) && styles.find((s) => s.$?.name === 'AppTheme');
 
-    // Expo generates a primary app theme (AppTheme, Theme.App, etc.).
-    // Find it heuristically — it is the first style that is not a Dialog
-    // or SplashScreen sub-theme and whose parent lives in AppCompat.
-    const appTheme = styles.find(
-      (s) =>
-        s.$?.name &&
-        !s.$?.name.includes('SplashScreen') &&
-        !s.$?.name.includes('Dialog') &&
-        !s.$?.name.includes('Translucent') &&
-        (s.$?.parent?.includes('AppCompat') ||
-          s.$?.parent?.includes('Theme.App') ||
-          styles.indexOf(s) === 0),
-    );
-
-    if (appTheme) {
-      if (!Array.isArray(appTheme.item)) appTheme.item = [];
-      const alreadySet = appTheme.item.some(
-        (i) => i.$?.name === 'android:windowIsTranslucent',
+    // Fail loudly: a silent no-op here is what made the sheet render on a
+    // white background instead of the launcher.
+    if (!appTheme) {
+      throw new Error(
+        'withTranslucentActivity: no <style name="AppTheme"> in styles.xml. ' +
+          'Expo may have renamed the main theme — update this plugin.',
       );
-      if (!alreadySet) {
-        appTheme.item.push({
-          $: { name: 'android:windowIsTranslucent' },
-          _: 'true',
-        });
-      }
+    }
+
+    if (!Array.isArray(appTheme.item)) appTheme.item = [];
+
+    for (const [name, value] of Object.entries(ITEMS)) {
+      const existing = appTheme.item.find((i) => i.$?.name === name);
+      if (existing) existing._ = value;
+      else appTheme.item.push({ $: { name }, _: value });
     }
 
     return config;

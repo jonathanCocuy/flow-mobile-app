@@ -1,16 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { initial as quickActionInitial } from 'expo-quick-actions';
+import { launchedFromQuickAdd } from '@/lib/quickActions';
 import { supabase } from '@/lib/supabase';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
 import type { DashboardAccount, UserCategory } from '@/types/finance';
-
-// True only when the app was cold-started via the Quick Action shortcut.
-// In that case closing the sheet should return to the launcher (exitApp),
-// not navigate inside the app stack.
-const wasColdStartedFromQuickAction =
-  quickActionInitial?.params?.href === '/quick-add';
 
 export default function QuickAddScreen() {
   const [accounts, setAccounts] = useState<DashboardAccount[]>([]);
@@ -37,7 +31,7 @@ export default function QuickAddScreen() {
   }, []);
 
   function handleClose() {
-    if (wasColdStartedFromQuickAction) {
+    if (launchedFromQuickAdd && !router.canGoBack()) {
       // App was opened solely for this sheet — minimize back to launcher.
       BackHandler.exitApp();
     } else if (router.canGoBack()) {
