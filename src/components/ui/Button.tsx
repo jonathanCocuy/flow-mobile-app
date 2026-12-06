@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Text } from './Text';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { hapticTap } from '@/utils/haptics';
 
 type Variant = 'filled' | 'tinted' | 'plain' | 'destructive';
 type Size = 'sm' | 'md' | 'lg';
@@ -34,6 +35,7 @@ export function Button({
   icon,
   style,
   disabled,
+  onPress,
   ...props
 }: ButtonProps) {
   const colors = useThemeColors();
@@ -46,7 +48,7 @@ export function Button({
   }[variant];
 
   const textColor = {
-    filled: '#FFFFFF',
+    filled: colors.tintForeground,
     tinted: colors.tint,
     plain: colors.tint,
     destructive: '#FFFFFF',
@@ -56,6 +58,13 @@ export function Button({
     <TouchableOpacity
       activeOpacity={0.75}
       disabled={disabled || loading}
+      onPress={(e) => {
+        if (variant !== 'plain') hapticTap();
+        onPress?.(e);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.base,
         sizeStyles[size],

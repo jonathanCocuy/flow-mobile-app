@@ -16,6 +16,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { LanguagePicker } from '@/components/ui/LanguagePicker';
+import { hapticTap } from '@/utils/haptics';
 
 const { width } = Dimensions.get('window');
 
@@ -36,7 +37,7 @@ function FeatureRow({ icon, label }: { icon: string; label: string }) {
   return (
     <View style={styles.featureRow}>
       <Icon name={icon} size={19} color={colors.tint} />
-      <Text variant="callout" color={colors.labelSecondary}>{label}</Text>
+      <Text variant="callout" color={colors.labelSecondary} style={styles.featureLabel}>{label}</Text>
     </View>
   );
 }
@@ -69,7 +70,10 @@ export default function WelcomeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* Top decorative blob */}
-      <View style={[styles.blob, { backgroundColor: colors.fillQuaternary }]} />
+      <View
+        style={[styles.blob, { backgroundColor: colors.fillQuaternary }]}
+        pointerEvents="none"
+      />
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         {/* Language picker — top right */}
@@ -113,7 +117,9 @@ export default function WelcomeScreen() {
             <TouchableOpacity
               style={[styles.btnPrimary, { backgroundColor: colors.tint }]}
               activeOpacity={0.85}
-              onPress={() => router.push('/(auth)/register')}
+              onPress={() => { hapticTap(); router.push('/(auth)/register'); }}
+              accessibilityRole="button"
+              accessibilityLabel={t('welcome.createAccount')}
             >
               <Text variant="headline" color={colors.tintForeground}>{t('welcome.createAccount')}</Text>
             </TouchableOpacity>
@@ -121,13 +127,15 @@ export default function WelcomeScreen() {
             <TouchableOpacity
               style={[styles.btnSecondary, { borderColor: colors.separator }]}
               activeOpacity={0.7}
-              onPress={() => router.push('/(auth)/login')}
+              onPress={() => { hapticTap(); router.push('/(auth)/login'); }}
+              accessibilityRole="button"
+              accessibilityLabel={t('welcome.signIn')}
             >
               <Text variant="headline" color={colors.label}>{t('welcome.signIn')}</Text>
             </TouchableOpacity>
           </View>
 
-          <Text variant="caption2" color={colors.labelQuaternary} align="center" style={styles.legalNote}>
+          <Text variant="caption2" color={colors.labelTertiary} align="center" style={styles.legalNote}>
             {t('welcome.legal')}
           </Text>
         </Animated.View>
@@ -189,6 +197,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     paddingVertical: Spacing.sm + 2,
+  },
+  featureLabel: {
+    flex: 1,
+    flexShrink: 1,
   },
   featureDivider: {
     height: StyleSheet.hairlineWidth,

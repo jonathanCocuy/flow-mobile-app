@@ -62,7 +62,9 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!user) {
-      if (!inAuthGroup) router.replace('/(auth)/welcome');
+      if (!inAuthGroup) {
+        router.replace('/(auth)/welcome');
+      }
       return;
     }
 

@@ -53,7 +53,9 @@ export function LanguagePicker() {
         style={[styles.trigger, { borderColor: colors.separator }]}
         onPress={() => setVisible(true)}
         activeOpacity={0.7}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        accessibilityRole="button"
+        accessibilityLabel={t('lang.select')}
       >
         <GlobeIcon color={colors.labelSecondary} size={16} />
         <Text variant="caption1" color={colors.labelSecondary} style={styles.langCode}>
@@ -85,6 +87,9 @@ export function LanguagePicker() {
                         style={styles.langRow}
                         onPress={() => handleSelect(lang.code)}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel={lang.label}
+                        accessibilityState={{ selected: isSelected }}
                       >
                         <Text variant="body" style={styles.flag}>{lang.flag}</Text>
                         <Text

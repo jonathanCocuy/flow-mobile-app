@@ -18,13 +18,16 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { useAuth } from '@/context/AuthContext';
 import { LanguagePicker } from '@/components/ui/LanguagePicker';
+import { hapticTap } from '@/utils/haptics';
 
 
 function PasswordStrength({ password }: { password: string }) {
+  const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
 
@@ -40,11 +43,20 @@ function PasswordStrength({ password }: { password: string }) {
 
   if (!password) return null;
 
-  const labels = ['Weak', 'Fair', 'Good', 'Strong'];
+  const labels = [
+    t('register.passwordStrength.weak'),
+    t('register.passwordStrength.fair'),
+    t('register.passwordStrength.good'),
+    t('register.passwordStrength.strong'),
+  ];
   const barColors = [colors.expense, colors.tintOrange, colors.tintGreen, colors.income];
 
   return (
-    <View style={pwStyles.container}>
+    <View
+      style={pwStyles.container}
+      accessible
+      accessibilityLabel={score > 0 ? labels[score - 1] : undefined}
+    >
       <View style={pwStyles.bars}>
         {[0, 1, 2, 3].map((i) => (
           <View
@@ -90,12 +102,11 @@ function ConfirmEmailScreen({ email }: { email: string }) {
         <Text variant="callout" color={colors.labelSecondary} align="center" style={successStyles.sub}>
           {t('register.success.subtitle', { email })}
         </Text>
-        <TouchableOpacity
-          style={[successStyles.btn, { backgroundColor: colors.tint }]}
+        <Button
+          label={t('register.success.backToSignIn')}
           onPress={() => router.replace('/(auth)/login')}
-        >
-          <Text variant="headline" color={colors.tintForeground}>{t('register.success.backToSignIn')}</Text>
-        </TouchableOpacity>
+          style={successStyles.btn}
+        />
       </View>
     </SafeAreaView>
   );
@@ -178,7 +189,10 @@ export default function RegisterScreen() {
   const handleRegister = async () => {
     setError(null);
     const validationError = validate(name, email, password, confirm);
-    if (validationError) { setError(validationError); return; }
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
 
     setLoading(true);
     const { error: authError, needsConfirmation } = await signUp(
@@ -314,17 +328,12 @@ export default function RegisterScreen() {
           )}
 
           {/* Submit */}
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: colors.tint, opacity: loading ? 0.75 : 1 }]}
+          <Button
+            label={t('register.submit')}
             onPress={handleRegister}
-            activeOpacity={0.85}
-            disabled={loading}
-          >
-            {loading
-              ? <ActivityIndicator color={colors.tintForeground} />
-              : <Text variant="headline" color={colors.tintForeground}>{t('register.submit')}</Text>
-            }
-          </TouchableOpacity>
+            loading={loading}
+            style={styles.submitBtn}
+          />
 
           {/* OR divider */}
           <View style={styles.orDivider}>
@@ -337,9 +346,12 @@ export default function RegisterScreen() {
           <View style={styles.socialRow}>
             <TouchableOpacity
               style={[styles.socialBtn, { backgroundColor: colorScheme === 'dark' ? '#fff' : '#000' }]}
-              onPress={handleApple}
+              onPress={() => { hapticTap(); handleApple(); }}
               activeOpacity={0.85}
               disabled={!!socialLoading || loading}
+              accessibilityRole="button"
+              accessibilityLabel="Sign up with Apple"
+              accessibilityState={{ disabled: !!socialLoading || loading, busy: socialLoading === 'apple' }}
             >
               {socialLoading === 'apple' ? (
                 <ActivityIndicator size="small" color={colorScheme === 'dark' ? '#000' : '#fff'} />
@@ -355,9 +367,12 @@ export default function RegisterScreen() {
 
             <TouchableOpacity
               style={[styles.socialBtn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator }]}
-              onPress={handleGoogle}
+              onPress={() => { hapticTap(); handleGoogle(); }}
               activeOpacity={0.85}
               disabled={!!socialLoading || loading}
+              accessibilityRole="button"
+              accessibilityLabel="Sign up with Google"
+              accessibilityState={{ disabled: !!socialLoading || loading, busy: socialLoading === 'google' }}
             >
               {socialLoading === 'google' ? (
                 <ActivityIndicator size="small" color={colors.label} />
@@ -386,7 +401,12 @@ export default function RegisterScreen() {
           {/* Switch to login */}
           <View style={styles.switchRow}>
             <Text variant="callout" color={colors.labelSecondary}>{t('register.haveAccount')} </Text>
-            <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
+            <TouchableOpacity
+              onPress={() => router.replace('/(auth)/login')}
+              hitSlop={{ top: 10, bottom: 10, left: 4, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('register.signIn')}
+            >
               <Text variant="callout" color={colors.tint} style={{ fontWeight: '600' }}>{t('register.signIn')}</Text>
             </TouchableOpacity>
           </View>

@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   StyleSheet,
@@ -18,10 +19,14 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { useAuth } from '@/context/AuthContext';
 import { LanguagePicker } from '@/components/ui/LanguagePicker';
+import { hapticTap } from '@/utils/haptics';
+
+const REMEMBERED_EMAIL_KEY = 'flowx.rememberedEmail';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
@@ -43,6 +48,16 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'apple' | 'google' | null>(null);
+  const [rememberMe, setRememberMe] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(REMEMBERED_EMAIL_KEY).then((saved) => {
+      if (saved) {
+        setEmail(saved);
+        setRememberMe(true);
+      }
+    });
+  }, []);
 
   const handleApple = async () => {
     setError(null);
@@ -65,10 +80,15 @@ export default function LoginScreen() {
   const handleSignIn = async () => {
     setError(null);
     const validationError = validate(email, password);
-    if (validationError) { setError(validationError); return; }
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
 
     setLoading(true);
-    const { error: authError } = await signIn(email.trim().toLowerCase(), password);
+    const { error: authError } = await signIn(normalizedEmail, password);
     setLoading(false);
 
     if (authError) {
@@ -79,8 +99,15 @@ export default function LoginScreen() {
       } else {
         setError(authError.message);
       }
+      return;
     }
-    // On success, AuthGate in _layout.tsx redirects to (tabs)
+
+    if (rememberMe) {
+      AsyncStorage.setItem(REMEMBERED_EMAIL_KEY, normalizedEmail).catch(() => {});
+    } else {
+      AsyncStorage.removeItem(REMEMBERED_EMAIL_KEY).catch(() => {});
+    }
+    // AuthGate in _layout.tsx redirects to (tabs)
   };
 
   return (
@@ -149,13 +176,39 @@ export default function LoginScreen() {
             />
           </View>
 
-          {/* Forgot password link */}
-          <TouchableOpacity
-            style={styles.forgotLink}
-            onPress={() => router.push('/(auth)/forgot-password')}
-          >
-            <Text variant="callout" color={colors.tint}>{t('login.forgotPassword')}</Text>
-          </TouchableOpacity>
+          {/* Remember me + Forgot password */}
+          <View style={styles.optionsRow}>
+            <TouchableOpacity
+              style={styles.rememberMe}
+              onPress={() => { hapticTap(); setRememberMe((v) => !v); }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
+              accessibilityRole="checkbox"
+              accessibilityLabel={t('login.rememberMe')}
+              accessibilityState={{ checked: rememberMe }}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  {
+                    backgroundColor: rememberMe ? colors.tint : 'transparent',
+                    borderColor: rememberMe ? colors.tint : colors.labelTertiary,
+                  },
+                ]}
+              >
+                {rememberMe && <Icon name="Check" size={12} color={colors.tintForeground} strokeWidth={3} />}
+              </View>
+              <Text variant="callout" color={colors.labelSecondary}>{t('login.rememberMe')}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => router.push('/(auth)/forgot-password')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('login.forgotPassword')}
+            >
+              <Text variant="callout" color={colors.tint}>{t('login.forgotPassword')}</Text>
+            </TouchableOpacity>
+          </View>
 
           {/* Error */}
           {error && (
@@ -166,17 +219,12 @@ export default function LoginScreen() {
           )}
 
           {/* Submit */}
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: colors.tint, opacity: loading ? 0.75 : 1 }]}
+          <Button
+            label={t('login.submit')}
             onPress={handleSignIn}
-            activeOpacity={0.85}
-            disabled={loading}
-          >
-            {loading
-              ? <ActivityIndicator color={colors.tintForeground} />
-              : <Text variant="headline" color={colors.tintForeground}>{t('login.submit')}</Text>
-            }
-          </TouchableOpacity>
+            loading={loading}
+            style={styles.submitBtn}
+          />
 
           {/* OR divider */}
           <View style={styles.orDivider}>
@@ -189,9 +237,12 @@ export default function LoginScreen() {
           <View style={styles.socialRow}>
             <TouchableOpacity
               style={[styles.socialBtn, { backgroundColor: colorScheme === 'dark' ? '#fff' : '#000' }]}
-              onPress={handleApple}
+              onPress={() => { hapticTap(); handleApple(); }}
               activeOpacity={0.85}
               disabled={!!socialLoading || loading}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in with Apple"
+              accessibilityState={{ disabled: !!socialLoading || loading, busy: socialLoading === 'apple' }}
             >
               {socialLoading === 'apple' ? (
                 <ActivityIndicator size="small" color={colorScheme === 'dark' ? '#000' : '#fff'} />
@@ -207,9 +258,12 @@ export default function LoginScreen() {
 
             <TouchableOpacity
               style={[styles.socialBtn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator }]}
-              onPress={handleGoogle}
+              onPress={() => { hapticTap(); handleGoogle(); }}
               activeOpacity={0.85}
               disabled={!!socialLoading || loading}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in with Google"
+              accessibilityState={{ disabled: !!socialLoading || loading, busy: socialLoading === 'google' }}
             >
               {socialLoading === 'google' ? (
                 <ActivityIndicator size="small" color={colors.label} />
@@ -230,7 +284,12 @@ export default function LoginScreen() {
           {/* Switch to register */}
           <View style={styles.switchRow}>
             <Text variant="callout" color={colors.labelSecondary}>{t('login.noAccount')} </Text>
-            <TouchableOpacity onPress={() => router.replace('/(auth)/register')}>
+            <TouchableOpacity
+              onPress={() => router.replace('/(auth)/register')}
+              hitSlop={{ top: 10, bottom: 10, left: 4, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('login.createOne')}
+            >
               <Text variant="callout" color={colors.tint} style={{ fontWeight: '600' }}>{t('login.createOne')}</Text>
             </TouchableOpacity>
           </View>
@@ -279,10 +338,25 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     marginHorizontal: -Spacing.md,
   },
-  forgotLink: {
-    alignSelf: 'flex-end',
+  optionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: Spacing.sm,
+  },
+  rememberMe: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
     paddingVertical: Spacing.xs,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorBox: {
     flexDirection: 'row',

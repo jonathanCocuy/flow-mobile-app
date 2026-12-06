@@ -81,13 +81,17 @@ export const Input = forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
           secureTextEntry={isSecure}
           autoCapitalize="none"
           autoCorrect={false}
+          accessibilityLabel={label ?? props.placeholder}
           {...props}
         />
         {secureToggle && (
           <TouchableOpacity
             onPress={() => setShowPassword((v) => !v)}
             style={styles.eyeBtn}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            accessibilityState={{ checked: showPassword }}
           >
             <EyeIcon visible={showPassword} color={colors.labelTertiary} />
           </TouchableOpacity>
