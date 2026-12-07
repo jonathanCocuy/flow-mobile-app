@@ -7,6 +7,7 @@ import {
   Text as RNText,
   Platform,
   Modal,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -259,10 +260,14 @@ export default function DashboardScreen() {
   };
 
   const quickActions = [
-    { key: 'add',       label: t('dashboard.action.add'),       icon: (c: string) => <AddCircleIcon color={c} />, onPress: handleOpenAddTransaction },
-    { key: 'accounts',  label: t('dashboard.action.accounts'),  icon: (c: string) => <WalletIcon color={c} />,   onPress: () => router.push('/accounts') },
-    { key: 'addBudget', label: t('dashboard.action.addBudget'), icon: (c: string) => <ChartIcon color={c} />,    onPress: () => setBudgetSheetOpen(true) },
-    { key: 'addGoal',   label: t('dashboard.action.addGoal'),   icon: (c: string) => <TargetIcon color={c} />,   onPress: () => setGoalSheetOpen(true) },
+    { key: 'add',         label: t('dashboard.action.add'),         icon: (c: string) => <AddCircleIcon color={c} />,              onPress: handleOpenAddTransaction },
+    { key: 'accounts',    label: t('dashboard.action.accounts'),    icon: (c: string) => <WalletIcon color={c} />,                 onPress: () => router.push('/accounts') },
+    { key: 'addBudget',   label: t('dashboard.action.addBudget'),   icon: (c: string) => <ChartIcon color={c} />,                   onPress: () => setBudgetSheetOpen(true) },
+    { key: 'addGoal',     label: t('dashboard.action.addGoal'),     icon: (c: string) => <TargetIcon color={c} />,                  onPress: () => setGoalSheetOpen(true) },
+    { key: 'investments', label: t('dashboard.action.investments'), icon: (c: string) => <Icon name="TrendingUp" size={24} color={c} />, onPress: () => router.push('/investments') },
+    { key: 'recurring',   label: t('dashboard.action.recurring'),   icon: (c: string) => <Icon name="RefreshCw" size={24} color={c} />,  onPress: () => router.push('/recurring') },
+    { key: 'reports',     label: t('dashboard.action.reports'),     icon: (c: string) => <Icon name="BarChart3" size={24} color={c} />,  onPress: () => router.push('/reports') },
+    { key: 'split',       label: t('dashboard.action.split'),       icon: (c: string) => <Icon name="Users" size={24} color={c} />,      onPress: () => router.push('/split') },
   ];
 
   return (
@@ -399,7 +404,11 @@ export default function DashboardScreen() {
 
         {/* Quick Actions */}
         <View style={styles.section}>
-          <View style={styles.quickActions}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickActions}
+          >
             {quickActions.map((action) => (
               <TouchableOpacity
                 key={action.key}
@@ -415,7 +424,7 @@ export default function DashboardScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </View>
 
         {/* Getting Started Checklist */}
@@ -1043,12 +1052,12 @@ const styles = StyleSheet.create({
   },
   quickActions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: Spacing.lg,
   },
   quickAction: {
     alignItems: 'center',
     gap: Spacing.xs,
-    flex: 1,
+    width: 64,
   },
   quickActionIcon: {
     width: 56,

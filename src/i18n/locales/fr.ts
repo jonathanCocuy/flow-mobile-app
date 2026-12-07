@@ -312,9 +312,15 @@ export default {
   // Dashboard quick actions (new)
   'dashboard.action.addBudget': 'Budget',
   'dashboard.action.addGoal': 'Objectif',
+  'dashboard.action.investments': 'Investissements',
+  'dashboard.action.recurring': 'Récurrents',
+  'dashboard.action.reports': 'Rapports',
+  'dashboard.action.split': 'Partagés',
 
   // Profile navigation
   'profile.tools': 'Outils',
+  'profile.toolsManage': 'Gérer',
+  'profile.toolsData': 'Données et alertes',
   'profile.accounts': 'Comptes',
   'profile.investments': 'Investissements',
   'profile.recurring': 'Récurrents',

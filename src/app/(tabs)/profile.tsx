@@ -603,7 +603,7 @@ export default function ProfileScreen() {
         {/* Tools */}
         <View style={styles.section}>
           <Text variant="footnote" color={colors.labelSecondary} style={styles.sectionTitle}>
-            {t('profile.tools').toUpperCase()}
+            {t('profile.toolsManage').toUpperCase()}
           </Text>
           <Card radius={Spacing.radius.lg} padding={0}>
             <View style={{ paddingHorizontal: Spacing.md }}>
@@ -618,7 +618,17 @@ export default function ProfileScreen() {
               <SettingsRow icon="BarChart3" label={t('profile.reports')} onPress={() => router.push('/reports')} />
               <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 36 }} />
               <SettingsRow icon="Users" label={t('profile.split')} onPress={() => router.push('/split')} />
-              <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 36 }} />
+            </View>
+          </Card>
+        </View>
+
+        {/* Data & Alerts */}
+        <View style={styles.section}>
+          <Text variant="footnote" color={colors.labelSecondary} style={styles.sectionTitle}>
+            {t('profile.toolsData').toUpperCase()}
+          </Text>
+          <Card radius={Spacing.radius.lg} padding={0}>
+            <View style={{ paddingHorizontal: Spacing.md }}>
               <SettingsRow
                 icon="Bell"
                 label={t('profile.notifications')}
