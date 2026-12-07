@@ -96,6 +96,9 @@ export default {
 
   // Common actions
   'common.cancel': 'Cancelar',
+  'notFound.title': 'No encontrado',
+  'notFound.message': 'Esta pantalla no existe.',
+  'notFound.goHome': 'Ir al inicio',
   'common.continue': 'Continuar',
   'common.back': 'Atrás',
   'common.done': 'Listo',
