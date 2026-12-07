@@ -6,6 +6,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
+import { Icon } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { SUPPORTED_CURRENCIES, CURRENCY_INFO, countryToFlagEmoji, type SupportedCurrency } from '@/constants/currencies';
@@ -41,7 +42,7 @@ export function CurrencySheet({ visible, onClose }: Props) {
     onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 80 || vy > 0.8) {
+      if (dy > 100 || vy > 0.8) {
         Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
       } else {
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
@@ -66,6 +67,9 @@ export function CurrencySheet({ visible, onClose }: Props) {
           </View>
           <View style={styles.header}>
             <Text variant="headline">{t('currency.title')}</Text>
+            <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+              <Icon name="X" size={20} color={colors.labelSecondary} />
+            </TouchableOpacity>
           </View>
           <View style={styles.body}>
             {SUPPORTED_CURRENCIES.map((code, index) => {
@@ -112,7 +116,7 @@ const styles = StyleSheet.create({
   },
   handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2 },
-  header: { paddingHorizontal: Spacing.md, paddingBottom: 12 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.md, paddingBottom: 12 },
   body: { paddingHorizontal: Spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: Spacing.sm },
   divider: { height: StyleSheet.hairlineWidth },

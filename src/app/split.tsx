@@ -292,7 +292,7 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
     onMoveShouldSetPanResponder: (_, g) => g.dy > 5,
     onPanResponderMove: (_, g) => { if (g.dy > 0) translateY.setValue(g.dy); },
     onPanResponderRelease: (_, g) => {
-      if (g.dy > 150 || g.vy > 0.5) {
+      if (g.dy > 100 || g.vy > 0.8) {
         Animated.timing(translateY, { toValue: 600, duration: 280, useNativeDriver: true }).start(onClose);
       } else {
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
@@ -482,9 +482,14 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} />
         <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]}>
           <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} {...panResponder.panHandlers} />
-          <Text variant="title3" style={{ marginBottom: Spacing.md, fontWeight: '700' }}>
-            {editing ? t('split.editGroup') : t('split.addGroup')}
-          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md }}>
+            <Text variant="title3" style={{ fontWeight: '700' }}>
+              {editing ? t('split.editGroup') : t('split.addGroup')}
+            </Text>
+            <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+              <Icon name="X" size={20} color={colors.labelSecondary} />
+            </TouchableOpacity>
+          </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text variant="caption1" color={colors.labelSecondary} style={styles.fieldLabel}>

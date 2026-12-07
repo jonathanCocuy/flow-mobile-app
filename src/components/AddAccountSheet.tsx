@@ -17,6 +17,7 @@ import {
 import { useKeyboardShift } from '@/hooks/useKeyboardShift';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
+import { Icon } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { supabase } from '@/lib/supabase';
@@ -147,6 +148,9 @@ export function AddAccountSheet({ visible, onClose, onSuccess }: Props) {
             {/* Header */}
             <View style={styles.header}>
               <Text variant="headline">{t('account.add')}</Text>
+              <TouchableOpacity onPress={dismissSheet} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+                <Icon name="X" size={20} color={colors.labelSecondary} />
+              </TouchableOpacity>
             </View>
 
             <ScrollView
@@ -241,6 +245,7 @@ const styles = StyleSheet.create({
   handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2 },
   header: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: Spacing.md,
     paddingBottom: 12,
   },

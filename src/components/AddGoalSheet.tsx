@@ -200,6 +200,9 @@ export function AddGoalSheet({ visible, onClose, onSuccess, onDelete, initialGoa
             {/* Header */}
             <View style={styles.header}>
               <Text variant="headline">{isEditing ? t('goal.edit') : t('goal.add')}</Text>
+              <TouchableOpacity onPress={dismissSheet} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+                <Icon name="X" size={20} color={colors.labelSecondary} />
+              </TouchableOpacity>
             </View>
 
             <ScrollView
@@ -348,7 +351,7 @@ const styles = StyleSheet.create({
   },
   handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2 },
-  header: { paddingHorizontal: Spacing.md, paddingBottom: 12 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.md, paddingBottom: 12 },
   body: { paddingHorizontal: Spacing.md, paddingBottom: 8 },
   fieldLabel: { marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
   emojiScroll: { marginBottom: 4 },

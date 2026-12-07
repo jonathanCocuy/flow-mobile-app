@@ -54,7 +54,7 @@ export function MfaSheet({ visible, onClose }: Props) {
     onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 80 || vy > 0.8) {
+      if (dy > 100 || vy > 0.8) {
         Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
       } else {
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
@@ -285,6 +285,9 @@ export function MfaSheet({ visible, onClose }: Props) {
           <View style={styles.handleZone}>
             <View style={[styles.handle, { backgroundColor: colors.separator }]} />
           </View>
+          <TouchableOpacity onPress={dismiss} hitSlop={12} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+            <Icon name="X" size={20} color={colors.labelSecondary} />
+          </TouchableOpacity>
           <View style={styles.body}>
             {renderContent()}
           </View>
@@ -304,6 +307,7 @@ const styles = StyleSheet.create({
   },
   handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2 },
+  closeButton: { position: 'absolute', top: 14, right: Spacing.md },
   body: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
 });
 

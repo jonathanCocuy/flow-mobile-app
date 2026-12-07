@@ -106,7 +106,7 @@ function LanguageSheet({ visible, current, onClose }: {
     onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
     onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
     onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 80 || vy > 0.8) {
+      if (dy > 100 || vy > 0.8) {
         Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
       } else {
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
@@ -126,6 +126,9 @@ function LanguageSheet({ visible, current, onClose }: {
           </View>
           <View style={sheetStyles.header}>
             <Text variant="headline">{t('lang.select')}</Text>
+            <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+              <Icon name="X" size={20} color={colors.labelSecondary} />
+            </TouchableOpacity>
           </View>
           <View style={sheetStyles.body}>
             {SUPPORTED_LANGUAGES.map((lang, index) => {
@@ -169,7 +172,7 @@ const sheetStyles = StyleSheet.create({
   },
   handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2 },
-  header: { paddingHorizontal: Spacing.md, paddingBottom: 12 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.md, paddingBottom: 12 },
   body: { paddingHorizontal: Spacing.md },
   langRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, gap: Spacing.sm },
   divider: { height: StyleSheet.hairlineWidth },
