@@ -50,7 +50,11 @@ export function useDashboard() {
           .select('id, description, amount, currency, exchange_rate, category, type, date, account_id, destination_account_id, icon')
           .eq('user_id', user.id)
           .gte('date', startOfMonth)
+          // Same-day transactions tie on `date` (it only stores a calendar
+          // day, no time) — break ties by `created_at`, which is immutable,
+          // so an edit never reorders them relative to when they were added.
           .order('date', { ascending: false })
+          .order('created_at', { ascending: false })
           .limit(50),
         supabase
           .from('budgets')
