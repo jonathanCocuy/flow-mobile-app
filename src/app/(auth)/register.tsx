@@ -169,7 +169,7 @@ export default function RegisterScreen() {
     setSocialLoading('apple');
     const { error: e } = await signInWithApple();
     setSocialLoading(null);
-    if (e) setError(e.message);
+    if (e) setError(t('common.error.generic'));
   };
 
   const handleGoogle = async () => {
@@ -177,7 +177,7 @@ export default function RegisterScreen() {
     setSocialLoading('google');
     const { error: e } = await signInWithGoogle();
     setSocialLoading(null);
-    if (e) setError(e.message);
+    if (e) setError(t('common.error.generic'));
   };
 
   const emailRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -206,7 +206,7 @@ export default function RegisterScreen() {
       if (authError.message.includes('already registered')) {
         setError(t('register.error.emailTaken'));
       } else {
-        setError(authError.message);
+        setError(t('common.error.generic'));
       }
       return;
     }

@@ -153,7 +153,7 @@ export default function ResetPasswordScreen() {
     setLoading(false);
 
     if (authError) {
-      setError(authError.message);
+      setError(t('common.error.generic'));
     } else {
       setDone(true);
     }

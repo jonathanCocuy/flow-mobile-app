@@ -177,7 +177,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
       p_accept: accept,
     });
     if (rpcError) {
-      setError(rpcError.message);
+      setError(t('common.error.generic'));
     } else {
       if (!accept && notif.data?.group_id) {
         const [{ data: group }, { data: member }] = await Promise.all([
@@ -225,7 +225,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
       p_accept: accept,
     });
     if (rpcError) {
-      setError(rpcError.message);
+      setError(t('common.error.generic'));
     } else {
       await load();
       onChangedRef.current?.();

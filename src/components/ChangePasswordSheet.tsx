@@ -104,7 +104,7 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
     const { error: updateErr } = await supabase.auth.updateUser({ password: newPw });
     setLoading(false);
     if (updateErr) {
-      setError(updateErr.message);
+      setError(t('common.error.generic'));
     } else {
       setSuccess(true);
     }
@@ -118,7 +118,7 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
     });
     setLoading(false);
     if (resetErr) {
-      setError(resetErr.message);
+      setError(t('common.error.generic'));
     } else {
       setRecoverySent(true);
     }

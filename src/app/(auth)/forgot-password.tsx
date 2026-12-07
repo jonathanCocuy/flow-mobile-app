@@ -59,7 +59,7 @@ export default function ForgotPasswordScreen() {
     setLoading(false);
 
     if (authError) {
-      setError(authError.message);
+      setError(t('common.error.generic'));
     } else {
       setSent(true);
     }

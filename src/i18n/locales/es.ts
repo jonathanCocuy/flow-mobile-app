@@ -96,6 +96,7 @@ export default {
 
   // Common actions
   'common.cancel': 'Cancelar',
+  'common.error.generic': 'Algo salió mal. Inténtalo de nuevo.',
   'notFound.title': 'No encontrado',
   'notFound.message': 'Esta pantalla no existe.',
   'notFound.goHome': 'Ir al inicio',

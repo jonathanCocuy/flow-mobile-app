@@ -64,7 +64,7 @@ export default function LoginScreen() {
     setSocialLoading('apple');
     const { error: e } = await signInWithApple();
     setSocialLoading(null);
-    if (e) setError(e.message);
+    if (e) setError(t('common.error.generic'));
   };
 
   const handleGoogle = async () => {
@@ -72,7 +72,7 @@ export default function LoginScreen() {
     setSocialLoading('google');
     const { error: e } = await signInWithGoogle();
     setSocialLoading(null);
-    if (e) setError(e.message);
+    if (e) setError(t('common.error.generic'));
   };
 
   const passwordRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -97,7 +97,7 @@ export default function LoginScreen() {
       } else if (authError.message.includes('Email not confirmed')) {
         setError(t('login.error.emailNotConfirmed'));
       } else {
-        setError(authError.message);
+        setError(t('common.error.generic'));
       }
       return;
     }

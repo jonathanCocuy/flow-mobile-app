@@ -271,10 +271,10 @@ export function AddTransactionSheet({
         }
       }
 
-      if (error) { setServerError(error.message); setSaving(false); return; }
+      if (error) { setServerError(t('common.error.generic')); setSaving(false); return; }
       onSuccess();
-    } catch (e) {
-      setServerError(e instanceof Error ? e.message : 'Unknown error');
+    } catch {
+      setServerError(t('common.error.generic'));
       setSaving(false);
     }
   }

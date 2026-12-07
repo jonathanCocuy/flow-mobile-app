@@ -464,8 +464,8 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
 
       onSaved();
       onClose();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : (typeof e === 'object' && e !== null && 'message' in e ? String((e as {message: unknown}).message) : JSON.stringify(e)));
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }

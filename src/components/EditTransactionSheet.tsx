@@ -203,10 +203,10 @@ export function EditTransactionSheet({
         account_id: selectedAccountId,
         destination_account_id: txType === 'transfer' ? destinationAccountId : null,
       }).eq('id', transaction.id);
-      if (error) { setServerError(error.message); setSaving(false); return; }
+      if (error) { setServerError(t('common.error.generic')); setSaving(false); return; }
       onSuccess();
-    } catch (e) {
-      setServerError(e instanceof Error ? e.message : 'Unknown error');
+    } catch {
+      setServerError(t('common.error.generic'));
       setSaving(false);
     }
   }
@@ -216,7 +216,7 @@ export function EditTransactionSheet({
     setDeleting(true);
     try {
       const { error } = await supabase.from('transactions').delete().eq('id', transaction.id);
-      if (error) { setServerError(error.message); setDeleting(false); setShowDeleteConfirm(false); return; }
+      if (error) { setServerError(t('common.error.generic')); setDeleting(false); setShowDeleteConfirm(false); return; }
       setShowDeleteConfirm(false);
       setDeleting(false);
       onSuccess();
