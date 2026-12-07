@@ -224,8 +224,8 @@ export default function DashboardScreen() {
 
   const hour = new Date().getHours();
   const greeting =
-    hour >= 5 && hour < 12 ? t('dashboard.greeting.morning')
-    : hour >= 12 && hour < 17 ? t('dashboard.greeting.afternoon')
+    hour < 12 ? t('dashboard.greeting.morning')
+    : hour < 18 ? t('dashboard.greeting.afternoon')
     : t('dashboard.greeting.evening');
 
   // Balance card — dark in dark mode, white card in light mode
