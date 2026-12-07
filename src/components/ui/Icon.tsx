@@ -1,4 +1,5 @@
 import React from 'react';
+import Svg, { Path } from 'react-native-svg';
 import {
   // Comida & Bebida
   Utensils, Pizza, Coffee, Beer, Cake, Soup,
@@ -37,10 +38,24 @@ import {
   Globe, LogOut, Key, Mail, MailCheck, AlertTriangle, CalendarClock, Coins,
   ReceiptText, ShieldCheck, Mountain, Sailboat, Gem, Palmtree,
   X, Check, CheckCircle, Info, TriangleAlert,
-  Lock, Trash2, HandCoins, Download, FileUp, Search,
+  Lock, HandCoins, Download, FileUp, Search,
   ChevronRight,
   type LucideProps,
 } from 'lucide-react-native';
+
+/**
+ * Custom shape (not Lucide's Trash2) kept consistent with the delete button
+ * used across accounts/categories/investments/recurring/split screens.
+ */
+function TrashIcon({ size = 20, color = '#000', strokeWidth = 1.8 }: LucideProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 7h16M10 7V5h4v2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 7h12v11a2 2 0 01-2 2H8a2 2 0 01-2-2V7z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M10 11v5M14 11v5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+    </Svg>
+  );
+}
 
 /**
  * Icons are stored in the database by Lucide component name (e.g. "Utensils"),
@@ -86,7 +101,7 @@ const REGISTRY = {
   ReceiptText, ShieldCheck, Mountain, Sailboat, Gem, Palmtree,
   // UI icons (not in picker, used for close/check/info/settings controls)
   X, Check, CheckCircle, Info, TriangleAlert,
-  Lock, Trash2, HandCoins, Download, FileUp, Search, ChevronRight,
+  Lock, Trash2: TrashIcon, HandCoins, Download, FileUp, Search, ChevronRight,
 } satisfies Record<string, React.ComponentType<LucideProps>>;
 
 export type IconName = keyof typeof REGISTRY;
