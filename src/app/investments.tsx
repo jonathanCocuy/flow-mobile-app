@@ -494,7 +494,13 @@ export default function InvestmentsScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top }]}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={12}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
           <BackIcon color={colors.label} />
         </TouchableOpacity>
         <Text variant="headline" style={{ flex: 1 }} align="center">{t('investments.title')}</Text>
@@ -502,6 +508,8 @@ export default function InvestmentsScreen() {
           style={[styles.addBtn, { backgroundColor: colors.tint }]}
           onPress={() => { setEditing(null); setSheetOpen(true); }}
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('investments.add')}
         >
           <PlusIcon color={colors.tintForeground} />
         </TouchableOpacity>

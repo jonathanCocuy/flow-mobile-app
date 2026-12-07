@@ -97,6 +97,7 @@ export default {
   // Common actions
   'common.cancel': 'Annuler',
   'common.continue': 'Continuer',
+  'common.back': 'Retour',
   'common.done': 'Terminer',
   'common.delete': 'Supprimer',
   'common.today': "Aujourd'hui",

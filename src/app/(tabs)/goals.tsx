@@ -138,6 +138,8 @@ export default function GoalsScreen() {
             style={[styles.addBtn, { backgroundColor: colors.fillPrimary }]}
             onPress={() => setAddSheetVisible(true)}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('goal.add')}
           >
             <PlusIcon color={colors.tint} />
           </TouchableOpacity>

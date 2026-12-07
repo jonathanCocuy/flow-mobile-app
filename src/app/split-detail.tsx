@@ -517,7 +517,12 @@ export default function SplitDetailScreen() {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.backgroundGrouped }]}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={12}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+          >
             <BackIcon color={colors.label} />
           </TouchableOpacity>
           <Text variant="title3" style={{ fontWeight: '700' }} numberOfLines={1}>{groupName}</Text>
@@ -533,14 +538,22 @@ export default function SplitDetailScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.backgroundGrouped }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
           <BackIcon color={colors.label} />
         </TouchableOpacity>
         <Text variant="title3" style={{ fontWeight: '700', flex: 1, textAlign: 'center', marginHorizontal: Spacing.sm }} numberOfLines={1}>{groupName}</Text>
         <TouchableOpacity
           style={[styles.addBtn, { backgroundColor: colors.tint }]}
           onPress={() => { setEditing(null); setSheetOpen(true); }}
-          hitSlop={8}>
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('split.expense.add')}
+        >
           <PlusIcon color={colors.tintForeground} />
         </TouchableOpacity>
       </View>
