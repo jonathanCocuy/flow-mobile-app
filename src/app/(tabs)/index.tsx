@@ -440,8 +440,13 @@ export default function DashboardScreen() {
             <View style={styles.sectionHeader}>
               <Text variant="title3">{t('dashboard.budgets')}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-                <TouchableOpacity onPress={() => setBudgetPickerOpen(true)}>
-                  <Text variant="subheadline" color={colors.labelSecondary}>{t('dashboard.customizeBudgets')}</Text>
+                <TouchableOpacity
+                  onPress={() => setBudgetPickerOpen(true)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('dashboard.customizeBudgets')}
+                >
+                  <Icon name="Settings" size={18} color={colors.labelSecondary} />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => router.push('/(tabs)/budgets')}>
                   <Text variant="subheadline" color={colors.tint}>{t('dashboard.seeAll')}</Text>

@@ -176,6 +176,7 @@ export default {
   'dashboard.expenses': 'Despesas',
   'dashboard.recentTransactions': 'Recentes',
   'dashboard.budgets': 'Orçamentos',
+  'dashboard.customizeBudgets': 'Personalizar',
   'dashboard.seeAll': 'Ver tudo',
   'dashboard.noTransactions': 'Sem transações este mês',
   'dashboard.noAccounts': 'Nenhuma conta ainda',
