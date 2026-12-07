@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
   ScrollView, View, StyleSheet, TouchableOpacity, useColorScheme,
-  Modal, KeyboardAvoidingView, Platform, TextInput, Animated, PanResponder,
+  Modal, KeyboardAvoidingView, Platform, TextInput, Animated, PanResponder, Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -490,6 +490,16 @@ export default function InvestmentsScreen() {
   const totalCOP = records.filter(r => r.currency === 'COP').reduce((s, r) => s + r.amount, 0);
   const totalUSD = records.filter(r => r.currency === 'USD').reduce((s, r) => s + r.amount, 0);
 
+  // Non-gesture fallback for the swipe-to-edit/delete row: a long-press is
+  // reachable by VoiceOver/TalkBack and switch control, unlike the swipe.
+  const showRowActions = (onEdit: () => void, onDelete: () => void) => {
+    Alert.alert(t('investments.title'), undefined, [
+      { text: t('accounts.edit'), onPress: onEdit },
+      { text: t('common.delete'), style: 'destructive', onPress: onDelete },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.backgroundGrouped }]} edges={[]}>
       {/* Header */}
@@ -608,7 +618,14 @@ export default function InvestmentsScreen() {
                     onEdit={() => { setEditing(rec); setSheetOpen(true); }}
                     onDelete={() => setDeleteTarget(rec)}
                   >
-                    <View style={[styles.row, { backgroundColor: colors.card }]}>
+                    <TouchableOpacity
+                      style={[styles.row, { backgroundColor: colors.card }]}
+                      activeOpacity={1}
+                      onLongPress={() => showRowActions(
+                        () => { setEditing(rec); setSheetOpen(true); },
+                        () => setDeleteTarget(rec),
+                      )}
+                    >
                       <View style={[styles.iconCircle, { backgroundColor: TYPE_COLOR[rec.type] + '20' }]}>
                         <Icon name={TYPE_ICON[rec.type]} size={19} color={TYPE_COLOR[rec.type]} />
                       </View>
@@ -621,7 +638,7 @@ export default function InvestmentsScreen() {
                       <Text variant="callout" style={{ fontWeight: '600' }} color={TYPE_COLOR[rec.type]}>
                         {fmtAmount(rec.amount, rec.currency)}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   </SwipeableRow>
                 ))}
               </Card>

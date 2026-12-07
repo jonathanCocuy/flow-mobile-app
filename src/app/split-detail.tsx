@@ -11,6 +11,7 @@ import {
   TextInput,
   Animated,
   PanResponder,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -513,6 +514,16 @@ export default function SplitDetailScreen() {
     load();
   };
 
+  // Non-gesture fallback for the swipe-to-edit/delete row: a long-press is
+  // reachable by VoiceOver/TalkBack and switch control, unlike the swipe.
+  const showRowActions = (onEdit: () => void, onDelete: () => void) => {
+    Alert.alert(groupName ?? '', undefined, [
+      { text: t('common.edit') ?? 'Edit', onPress: onEdit },
+      { text: t('common.delete'), style: 'destructive', onPress: onDelete },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.backgroundGrouped }]}>
@@ -646,6 +657,10 @@ export default function SplitDetailScreen() {
                     <TouchableOpacity
                       style={[styles.expenseRow, { backgroundColor: colors.card }]}
                       onPress={() => { setEditing(exp); setSheetOpen(true); }}
+                      onLongPress={() => showRowActions(
+                        () => { setEditing(exp); setSheetOpen(true); },
+                        () => setDeleting(exp),
+                      )}
                       activeOpacity={0.7}>
                       <View style={[styles.catIcon, { backgroundColor: colors.fillTertiary }]}>
                         <Icon name={catIcon} size={19} color={colors.labelSecondary} />

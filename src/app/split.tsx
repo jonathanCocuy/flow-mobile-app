@@ -11,6 +11,7 @@ import {
   TextInput,
   Animated,
   PanResponder,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -688,6 +689,16 @@ export default function SplitScreen() {
     load();
   };
 
+  // Non-gesture fallback for the swipe-to-edit/delete row: a long-press is
+  // reachable by VoiceOver/TalkBack and switch control, unlike the swipe.
+  const showRowActions = (onEdit: () => void, onDelete: () => void) => {
+    Alert.alert(t('split.title'), undefined, [
+      { text: t('common.edit') ?? 'Edit', onPress: onEdit },
+      { text: t('common.delete'), style: 'destructive', onPress: onDelete },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.backgroundGrouped }]}>
@@ -791,6 +802,10 @@ export default function SplitScreen() {
                     <TouchableOpacity
                       style={[styles.groupRow, { backgroundColor: colors.card }]}
                       onPress={() => router.push({ pathname: '/split-detail', params: { id: group.id, name: group.name } })}
+                      onLongPress={() => showRowActions(
+                        () => { setEditing(group); setSheetOpen(true); },
+                        () => setDeleting(group),
+                      )}
                       activeOpacity={0.7}>
                       <View style={[styles.groupAvatar, { backgroundColor: accentColor + '22' }]}>
                         {group.icon ? (
