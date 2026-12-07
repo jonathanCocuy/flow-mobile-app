@@ -88,12 +88,6 @@ export default function ForgotPasswordScreen() {
               >
                 <Text variant="headline" color={colors.tintForeground}>Back to Sign In</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.btn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator }]}
-                onPress={() => router.push('/(auth)/reset-password')}
-              >
-                <Text variant="headline" color={colors.label}>Go to Reset Password</Text>
-              </TouchableOpacity>
             </View>
           ) : (
             // ── Form state ────────────────────────────────────────────────────
@@ -124,7 +118,7 @@ export default function ForgotPasswordScreen() {
               {error && (
                 <View style={[styles.errorBox, { backgroundColor: `${colors.expense}14`, borderColor: `${colors.expense}30` }]}>
                   <Icon name="AlertTriangle" size={14} color={colors.expense} />
-                  <Text variant="footnote" color={colors.expense}>{error}</Text>
+                  <Text variant="footnote" color={colors.expense} style={{ flex: 1 }}>{error}</Text>
                 </View>
               )}
 

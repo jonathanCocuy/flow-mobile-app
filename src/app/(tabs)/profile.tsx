@@ -8,7 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import { useFocusEffect, router } from 'expo-router';
+import { useFocusEffect, useSegments, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/ui/Text';
@@ -326,6 +326,21 @@ export default function ProfileScreen() {
   const [unread, setUnread] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  // A password-recovery link tapped while this sheet is open (e.g. "send
+  // reset link" from Settings) foregrounds the app into (auth)/reset-password
+  // behind this sheet's Modal — Modals render in their own native overlay, so
+  // they ignore navigation and would otherwise stay stuck on top of it. Close
+  // it the moment navigation enters the (auth) group. Adjusted during render
+  // (not in an effect) per https://react.dev/learn/you-might-not-need-an-effect,
+  // since it's state derived from a prior render's value, not a subscription.
+  const inAuthGroup = useSegments()[0] === '(auth)';
+  const [wasInAuthGroup, setWasInAuthGroup] = useState(inAuthGroup);
+  if (inAuthGroup !== wasInAuthGroup) {
+    setWasInAuthGroup(inAuthGroup);
+    if (inAuthGroup && changePasswordOpen) {
+      setChangePasswordOpen(false);
+    }
+  }
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [themeSheetOpen, setThemeSheetOpen] = useState(false);
   const [mfaOpen, setMfaOpen] = useState(false);

@@ -60,6 +60,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     if (loading) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    // Password recovery establishes a real session while still inside the
+    // (auth) group — redirecting away would strand the user before they can
+    // actually set their new password, so this screen is exempt.
+    const inPasswordRecovery = segments[1] === 'reset-password';
 
     if (!user) {
       if (!inAuthGroup) {
@@ -69,7 +73,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     }
 
     // User is authenticated
-    if (inAuthGroup) {
+    if (inAuthGroup && !inPasswordRecovery) {
       if (user.user_metadata?.onboarding_done) {
         router.replace('/(tabs)');
       } else {

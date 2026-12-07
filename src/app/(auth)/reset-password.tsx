@@ -11,21 +11,72 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Linking from 'expo-linking';
 import Svg, { Path } from 'react-native-svg';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
 
 function validate(password: string, confirm: string) {
   if (password.length < 8) return 'Password must be at least 8 characters.';
   if (password !== confirm) return 'Passwords do not match.';
   return null;
 }
+
+function PasswordStrength({ password }: { password: string }) {
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = Colors[colorScheme];
+
+  const score = (() => {
+    if (!password) return 0;
+    let s = 0;
+    if (password.length >= 8) s++;
+    if (/[A-Z]/.test(password)) s++;
+    if (/[0-9]/.test(password)) s++;
+    if (/[^A-Za-z0-9]/.test(password)) s++;
+    return s;
+  })();
+
+  if (!password) return null;
+
+  const labels = ['Weak', 'Fair', 'Good', 'Strong'];
+  const barColors = [colors.expense, colors.tintOrange, colors.tintGreen, colors.income];
+
+  return (
+    <View
+      style={pwStyles.container}
+      accessible
+      accessibilityLabel={score > 0 ? labels[score - 1] : undefined}
+    >
+      <View style={pwStyles.bars}>
+        {[0, 1, 2, 3].map((i) => (
+          <View
+            key={i}
+            style={[
+              pwStyles.bar,
+              { backgroundColor: i < score ? barColors[score - 1] : colors.fillPrimary, flex: 1 },
+            ]}
+          />
+        ))}
+      </View>
+      {score > 0 && (
+        <Text variant="caption2" color={barColors[score - 1]} style={{ marginTop: 4 }}>
+          {labels[score - 1]}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const pwStyles = StyleSheet.create({
+  container: { gap: 4 },
+  bars: { flexDirection: 'row', gap: 4, height: 3 },
+  bar: { borderRadius: 2 },
+});
 
 export default function ResetPasswordScreen() {
   const colorScheme = useColorScheme() ?? 'light';
@@ -40,25 +91,39 @@ export default function ResetPasswordScreen() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
-  // Extract tokens from the deep link hash and establish a session
+  // Captured once, before the recovery code exchange can change it: whether
+  // this device already had a logged-in session when the link was opened
+  // (e.g. the user requested the link from Settings while using the app).
+  // That case should return the user to the app afterward, not sign them out
+  // — only a genuine logged-out "forgot password" recovery should force a
+  // fresh manual login.
+  const { user } = useAuth();
+  const [wasLoggedIn] = useState(() => !!user);
+
+  // Expo Router already parses the incoming deep link to route here, so the
+  // "?code=..." Supabase attaches to the recovery link arrives as a route
+  // param — reading it this way instead of re-parsing Linking.getInitialURL()
+  // avoids racing Router for the native Linking API (Router consumes it first
+  // to navigate, so our own getInitialURL() call only ever saw the generic
+  // bare-scheme URL, never the real one with the code).
+  const { code } = useLocalSearchParams<{ code?: string }>();
+
+  // Establish a session from the password-recovery deep link's code param.
   useEffect(() => {
-    const handleUrl = async (url: string) => {
-      const hash = url.split('#')[1];
-      if (!hash) return;
-      const params = Object.fromEntries(new URLSearchParams(hash));
-      if (params.access_token && params.refresh_token) {
-        await supabase.auth.setSession({
-          access_token: params.access_token,
-          refresh_token: params.refresh_token,
-        });
+    if (!code) return;
+
+    supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+      if (error) {
+        setTimedOut(true);
+      } else {
         setReady(true);
       }
-    };
+    });
+  }, [code]);
 
-    Linking.getInitialURL().then((url) => { if (url) handleUrl(url); });
-    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+  useEffect(() => {
     const timeout = setTimeout(() => setTimedOut(true), 15000);
-    return () => { sub.remove(); clearTimeout(timeout); };
+    return () => clearTimeout(timeout);
   }, []);
 
   const handleSave = async () => {
@@ -68,6 +133,13 @@ export default function ResetPasswordScreen() {
 
     setLoading(true);
     const { error: authError } = await supabase.auth.updateUser({ password });
+    // The recovery code exchange left a real, logged-in session behind. Only
+    // sign it out when the device was genuinely logged out before this link
+    // was opened, so "Sign In" on the next screen requires an actual manual
+    // login instead of silently landing back in the dashboard. If there was
+    // already a session (changing the password from within the app), forcing
+    // a logout here would needlessly kick the user out of it.
+    if (!authError && !wasLoggedIn) await supabase.auth.signOut();
     setLoading(false);
 
     if (authError) {
@@ -75,6 +147,16 @@ export default function ResetPasswordScreen() {
     } else {
       setDone(true);
     }
+  };
+
+  // Backing out of a "forgot password" recovery still leaves a real session
+  // from exchanging the code — sign it out so the user actually lands back
+  // at a logged-out login screen instead of AuthGate bouncing them past it.
+  // When they already had a session running, nothing was ever at risk, so
+  // just return them to the app.
+  const handleCancel = async () => {
+    if (!wasLoggedIn) await supabase.auth.signOut();
+    router.replace(wasLoggedIn ? '/(tabs)' : '/(auth)/login');
   };
 
   if (done) {
@@ -86,13 +168,17 @@ export default function ResetPasswordScreen() {
           </View>
           <Text variant="title1" align="center">Password Updated</Text>
           <Text variant="callout" color={colors.labelSecondary} align="center" style={{ lineHeight: 24 }}>
-            Your new password is set. You can sign in now.
+            {wasLoggedIn
+              ? 'Your password has been changed.'
+              : 'Your new password is set. You can sign in now.'}
           </Text>
           <TouchableOpacity
-            style={[styles.btn, { backgroundColor: colors.tint }]}
-            onPress={() => router.replace('/(auth)/login')}
+            style={[styles.btn, { backgroundColor: colors.tint, alignSelf: 'stretch' }]}
+            onPress={() => router.replace(wasLoggedIn ? '/(tabs)' : '/(auth)/login')}
           >
-            <Text variant="headline" color={colors.tintForeground}>Sign In</Text>
+            <Text variant="headline" color={colors.tintForeground}>
+              {wasLoggedIn ? 'Continue' : 'Sign In'}
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -193,6 +279,7 @@ export default function ResetPasswordScreen() {
               autoComplete="new-password"
               autoFocus
             />
+            {password.length > 0 && <PasswordStrength password={password} />}
             <View style={[styles.sep, { backgroundColor: colors.separator }]} />
             <Input
               label="Confirm Password"
@@ -211,7 +298,7 @@ export default function ResetPasswordScreen() {
           {error && (
             <View style={[styles.errorBox, { backgroundColor: `${colors.expense}14`, borderColor: `${colors.expense}30` }]}>
               <Icon name="AlertTriangle" size={14} color={colors.expense} />
-              <Text variant="footnote" color={colors.expense}>{error}</Text>
+              <Text variant="footnote" color={colors.expense} style={{ flex: 1 }}>{error}</Text>
             </View>
           )}
 
@@ -225,6 +312,14 @@ export default function ResetPasswordScreen() {
               ? <ActivityIndicator color={colors.tintForeground} />
               : <Text variant="headline" color={colors.tintForeground}>Save New Password</Text>
             }
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.cancelBtn}
+            onPress={handleCancel}
+            disabled={loading}
+          >
+            <Text variant="callout" color={colors.labelSecondary}>Cancel</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -265,6 +360,11 @@ const styles = StyleSheet.create({
   sep: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: -Spacing.md,
+  },
+  cancelBtn: {
+    alignItems: 'center',
+    marginTop: Spacing.md,
+    paddingVertical: Spacing.xs,
   },
   errorBox: {
     flexDirection: 'row',

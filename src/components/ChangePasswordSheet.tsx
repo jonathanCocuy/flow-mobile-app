@@ -168,7 +168,7 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
                     {t('changePassword.successDesc')}
                   </Text>
                   <TouchableOpacity
-                    style={[styles.btn, { backgroundColor: colors.tint }]}
+                    style={[styles.btn, { backgroundColor: colors.tint, alignSelf: 'stretch' }]}
                     onPress={dismissSheet}
                     activeOpacity={0.85}
                   >
@@ -186,7 +186,7 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
                     {t('changePassword.sentDesc', { email: userEmail })}
                   </Text>
                   <TouchableOpacity
-                    style={[styles.btn, { backgroundColor: colors.tint }]}
+                    style={[styles.btn, { backgroundColor: colors.tint, alignSelf: 'stretch' }]}
                     onPress={dismissSheet}
                     activeOpacity={0.85}
                   >

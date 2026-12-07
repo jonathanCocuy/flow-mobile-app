@@ -214,7 +214,7 @@ export default function LoginScreen() {
           {error && (
             <View style={[styles.errorBox, { backgroundColor: `${colors.expense}14`, borderColor: `${colors.expense}30` }]}>
               <Icon name="AlertTriangle" size={14} color={colors.expense} />
-              <Text variant="footnote" color={colors.expense}>{error}</Text>
+              <Text variant="footnote" color={colors.expense} style={{ flex: 1 }}>{error}</Text>
             </View>
           )}
 
