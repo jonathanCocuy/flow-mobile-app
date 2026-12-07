@@ -433,6 +433,8 @@ export default {
   'split.group.icon': 'Icono',
   'split.group.members': 'Miembros',
   'split.group.memberNamePh': 'ej. Juan, María...',
+  'split.group.defaultMeName': 'Yo',
+  'split.me': 'YO',
   'split.group.addMember': 'Agregar miembro',
   'split.group.dividir': 'Dividir por igual',
   'split.group.save': 'Crear grupo',

@@ -429,6 +429,8 @@ export default {
   'split.group.namePh': 'ex. Casa, Casal, Viagem...',
   'split.group.members': 'Membros',
   'split.group.memberNamePh': 'ex. João, Maria...',
+  'split.group.defaultMeName': 'Eu',
+  'split.me': 'EU',
   'split.group.addMember': 'Adicionar membro',
   'split.group.dividir': 'Dividir igualmente',
   'split.group.save': 'Criar grupo',

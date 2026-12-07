@@ -433,6 +433,8 @@ export default {
   'split.group.namePh': 'e.g. Home, Couple, Trip...',
   'split.group.members': 'Members',
   'split.group.memberNamePh': 'e.g. Juan, María...',
+  'split.group.defaultMeName': 'You',
+  'split.me': 'ME',
   'split.group.addMember': 'Add member',
   'split.group.dividir': 'Split equally',
   'split.group.save': 'Create Group',

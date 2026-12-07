@@ -327,12 +327,12 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
       setName('');
       setGroupColor(GROUP_COLORS[0]);
       setGroupIcon('Users');
-      setMembers([{ name: 'Yo', share: '100', is_me: true, color: MEMBER_COLORS[0], email: '', linked: false }]);
+      setMembers([{ name: t('split.group.defaultMeName'), share: '100', is_me: true, color: MEMBER_COLORS[0], email: '', linked: false }]);
       setRemovedIds([]);
     }
     setError('');
     setSaving(false);
-  }, [editing]);
+  }, [editing, t]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useEffect(() => { if (visible) reset(); }, [visible, reset]);
@@ -579,7 +579,7 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
                   backgroundColor: m.is_me ? colors.tint + '20' : colors.fillPrimary,
                   borderColor: m.is_me ? colors.tint : colors.separator,
                 }]}>
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: m.is_me ? colors.tint : colors.labelTertiary }}>YO</Text>
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: m.is_me ? colors.tint : colors.labelTertiary }}>{t('split.me')}</Text>
                 </TouchableOpacity>
                 {members.length > 1 && (
                   <TouchableOpacity onPress={() => removeMember(idx)} hitSlop={8} style={{ marginLeft: Spacing.xs }}>
