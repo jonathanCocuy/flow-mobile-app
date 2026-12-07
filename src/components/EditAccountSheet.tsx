@@ -202,6 +202,9 @@ export function EditAccountSheet({ visible, account, onClose, onSuccess }: Props
                     style={[styles.colorSwatch, { backgroundColor: c }, color === c && styles.colorSwatchSelected]}
                     onPress={() => setColor(c)}
                     activeOpacity={0.75}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: color === c }}
+                    accessibilityLabel={`${t('account.color')} ${c}`}
                   >
                     {color === c && <CheckIcon color="#fff" />}
                   </TouchableOpacity>

@@ -226,6 +226,9 @@ export function AddGoalSheet({ visible, onClose, onSuccess, onDelete, initialGoa
                       ]}
                       onPress={() => setIcon(e)}
                       activeOpacity={0.7}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: icon === e }}
+                      accessibilityLabel={e}
                     >
                       <Icon name={e} size={20} color={icon === e ? colors.savings : colors.labelSecondary} />
                     </TouchableOpacity>

@@ -519,6 +519,9 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
                     { backgroundColor: c },
                     groupColor === c && { borderWidth: 3, borderColor: '#fff', shadowColor: c, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.5, shadowRadius: 4, elevation: 4 },
                   ]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: groupColor === c }}
+                  accessibilityLabel={`${t('split.group.color')} ${c}`}
                 />
               ))}
             </View>
@@ -537,6 +540,9 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
                     groupIcon === iconName && { backgroundColor: groupColor + '33', borderColor: groupColor, borderWidth: 2 },
                     groupIcon !== iconName && { backgroundColor: colors.fillPrimary },
                   ]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: groupIcon === iconName }}
+                  accessibilityLabel={iconName}
                 >
                   <Icon name={iconName} size={20} color={groupIcon === iconName ? groupColor : colors.labelSecondary} />
                 </TouchableOpacity>

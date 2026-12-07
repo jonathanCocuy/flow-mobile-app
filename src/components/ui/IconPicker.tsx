@@ -3,6 +3,7 @@ import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback, ScrollView, Dimensions,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon, PICKER_ICONS } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
@@ -41,6 +42,7 @@ export function IconPicker({
   colors: AppColors;
   title: string;
 }) {
+  const { t } = useTranslation();
   if (!visible) return null;
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -53,7 +55,7 @@ export function IconPicker({
             <Text variant="footnote" color={colors.labelSecondary}>
               {title.toUpperCase()}
             </Text>
-            <TouchableOpacity onPress={onClose} hitSlop={12}>
+            <TouchableOpacity onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
               <XIcon color={colors.labelSecondary} />
             </TouchableOpacity>
           </View>
@@ -75,6 +77,9 @@ export function IconPicker({
                       active && { backgroundColor: `${colors.tint}20`, borderRadius: 10 },
                     ]}
                     activeOpacity={0.7}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={name}
                   >
                     <Icon name={name} size={22} color={active ? colors.tint : colors.label} />
                   </TouchableOpacity>

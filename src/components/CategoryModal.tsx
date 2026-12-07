@@ -247,6 +247,9 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
                   ]}
                   onPress={() => setColor(c)}
                   activeOpacity={0.8}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: color === c }}
+                  accessibilityLabel={`${t('categories.color')} ${c}`}
                 />
               ))}
             </View>
