@@ -167,7 +167,7 @@ export default function OnboardingScreen() {
       <View style={styles.header}>
         <View style={{ flex: 1 }} />
         {!isLast && (
-          <TouchableOpacity onPress={finish} hitSlop={12}>
+          <TouchableOpacity onPress={finish} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('onboarding.skip')}>
             <Text style={[styles.skipText, { color: colors.labelSecondary }]}>
               {t('onboarding.skip')}
             </Text>
@@ -228,6 +228,8 @@ export default function OnboardingScreen() {
           style={[styles.ctaButton, { backgroundColor: activeAccent }]}
           onPress={goNext}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={isLast ? t('onboarding.getStarted') : t('onboarding.next')}
         >
           <Text style={styles.ctaText}>
             {isLast ? t('onboarding.getStarted') : t('onboarding.next')}
