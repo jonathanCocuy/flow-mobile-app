@@ -99,6 +99,7 @@ export default {
   'account.name': 'Nom du compte',
   'account.namePlaceholder': 'Ex. Compte principal',
   'account.balance': 'Solde actuel',
+  'account.initialBalance': 'Solde initial',
   'account.color': 'Couleur',
   'account.save': 'Créer le compte',
   'account.update': 'Enregistrer',

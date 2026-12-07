@@ -21,6 +21,7 @@ import { Text } from '@/components/ui/Text';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { supabase } from '@/lib/supabase';
+import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -42,6 +43,8 @@ interface AccountLike {
   id: string;
   name: string;
   color: string;
+  balance: number;
+  initial_balance: number;
 }
 
 interface Props {
@@ -57,6 +60,7 @@ export function EditAccountSheet({ visible, account, onClose, onSuccess }: Props
   const colors = Colors[colorScheme];
 
   const [name, setName] = useState(account.name);
+  const [initialBalance, setInitialBalance] = useState(toAmountInput(account.initial_balance));
   const [color, setColor] = useState(account.color);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +78,7 @@ export function EditAccountSheet({ visible, account, onClose, onSuccess }: Props
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(account.name);
+    setInitialBalance(toAmountInput(account.initial_balance));
     setColor(account.color);
     setError(null);
   }, [account]);
@@ -103,13 +108,18 @@ export function EditAccountSheet({ visible, account, onClose, onSuccess }: Props
   const handleSave = async () => {
     const trimmed = name.trim();
     if (!trimmed) { setError(t('account.error.nameRequired')); return; }
+    const newInitialBalance = parseAmountInput(initialBalance);
+    if (isNaN(newInitialBalance)) { setError(t('account.error.balanceInvalid')); return; }
 
     setSaving(true);
     setError(null);
     try {
+      // Shift the running balance by the same delta so transactions recorded
+      // since creation keep their net effect instead of being wiped out.
+      const delta = newInitialBalance - account.initial_balance;
       const { error: dbError } = await supabase
         .from('accounts')
-        .update({ name: trimmed, color })
+        .update({ name: trimmed, color, initial_balance: newInitialBalance, balance: account.balance + delta })
         .eq('id', account.id);
       if (dbError) throw dbError;
       onSuccess();
@@ -159,6 +169,21 @@ export function EditAccountSheet({ visible, account, onClose, onSuccess }: Props
                 onFocus={onKbFocus}
                 placeholder={t('account.namePlaceholder')}
                 placeholderTextColor={colors.labelTertiary}
+                returnKeyType="done"
+              />
+
+              {/* Initial balance */}
+              <Text variant="caption1" color={colors.labelSecondary} style={[styles.fieldLabel, { marginTop: 20 }]}>
+                {t('account.initialBalance')}
+              </Text>
+              <TextInput
+                style={[styles.input, { backgroundColor: colors.fillPrimary, color: colors.label, borderColor: colors.separator }]}
+                value={initialBalance}
+                onChangeText={v => setInitialBalance(formatAmountInput(v))}
+                onFocus={onKbFocus}
+                placeholder="0.00"
+                placeholderTextColor={colors.labelTertiary}
+                keyboardType="decimal-pad"
                 returnKeyType="done"
               />
 
