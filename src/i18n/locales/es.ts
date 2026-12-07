@@ -474,6 +474,7 @@ export default {
   'split.detail.empty': 'No hay gastos aún',
   'split.detail.addFirst': 'Agregar primer gasto',
   'split.detail.swipeHint': 'Desliza un gasto hacia la izquierda para editarlo o eliminarlo',
+  'split.detail.you': '(tú)',
 
   // Expense sheet
   'split.expense.add': 'Agregar gasto',

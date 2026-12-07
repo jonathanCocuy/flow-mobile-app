@@ -27,6 +27,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon } from '@/components/ui/Icon';
+import { formatCurrency } from '@/constants/currencies';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -155,7 +156,7 @@ function getMyBalance(group: SharedGroup, userId: string): number {
 }
 
 function fmtCOP(n: number): string {
-  return Math.abs(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  return formatCurrency(Math.abs(n), 'COP');
 }
 
 // ── SwipeableRow ──────────────────────────────────────────────────────────────
@@ -758,8 +759,7 @@ export default function SplitScreen() {
               {t('split.totalPending')}
             </Text>
             <Text style={{ fontSize: 28, fontWeight: '800', color: colors.tint }}>
-              ${fmtCOP(totalPending)}{' '}
-              <Text style={{ fontSize: 14, fontWeight: '500', color: colors.tint + 'AA' }}>COP</Text>
+              {fmtCOP(totalPending)}
             </Text>
             <Text variant="caption1" color={colors.labelSecondary} style={{ marginTop: 2 }}>
               {groups.length} {t('split.activeGroups')}
@@ -830,13 +830,13 @@ export default function SplitScreen() {
                           balance > 1 ? (
                             <View style={[styles.badge, { backgroundColor: colors.income + '18' }]}>
                               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.income }}>
-                                {t('split.youAreOwed')} ${fmtCOP(balance)}
+                                {t('split.youAreOwed')} {fmtCOP(balance)}
                               </Text>
                             </View>
                           ) : balance < -1 ? (
                             <View style={[styles.badge, { backgroundColor: colors.expense + '18' }]}>
                               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.expense }}>
-                                {t('split.youOwe')} ${fmtCOP(balance)}
+                                {t('split.youOwe')} {fmtCOP(balance)}
                               </Text>
                             </View>
                           ) : totalExp > 0 ? (
@@ -845,7 +845,7 @@ export default function SplitScreen() {
                             </View>
                           ) : null
                         ) : totalExp > 0 ? (
-                          <Text variant="caption2" color={colors.labelSecondary}>${fmtCOP(totalExp)} COP total</Text>
+                          <Text variant="caption2" color={colors.labelSecondary}>{fmtCOP(totalExp)} total</Text>
                         ) : null}
                       </View>
                       <ChevronRight color={colors.labelTertiary} />

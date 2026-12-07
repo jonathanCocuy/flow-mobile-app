@@ -13,6 +13,8 @@ import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { Icon } from '@/components/ui/Icon';
 import { supabase } from '@/lib/supabase';
+import { useCurrency } from '@/context/CurrencyContext';
+import { formatCurrencyWhole } from '@/constants/currencies';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -74,6 +76,7 @@ export function ImportSheet({ visible, onClose, onImported }: Props) {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const { currency } = useCurrency();
   const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
 
   const [rows, setRows] = useState<ParsedRow[]>([]);
@@ -204,7 +207,7 @@ export function ImportSheet({ visible, onClose, onImported }: Props) {
                   color={row.type === 'income' ? colors.income : colors.expense}
                   style={{ fontWeight: '600', width: 72, textAlign: 'right' }}
                 >
-                  {row.type === 'income' ? '+' : '-'}{row.amount.toLocaleString()}
+                  {row.type === 'income' ? '+' : '-'}{formatCurrencyWhole(row.amount, currency)}
                 </Text>
               </View>
             ))}

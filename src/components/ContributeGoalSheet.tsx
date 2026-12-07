@@ -12,6 +12,8 @@ import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { supabase } from '@/lib/supabase';
 import { formatAmountInput, parseAmountInput } from '@/utils/amount';
+import { useCurrency } from '@/context/CurrencyContext';
+import { formatCurrencyWhole } from '@/constants/currencies';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -41,6 +43,7 @@ export function ContributeGoalSheet({ visible, goal, accounts, onClose, onSucces
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const { currency } = useCurrency();
 
   const [amount, setAmount] = useState('');
   const [recordTx, setRecordTx] = useState(false);
@@ -182,10 +185,10 @@ export function ContributeGoalSheet({ visible, goal, accounts, onClose, onSucces
                 </View>
                 <View style={[styles.previewRow, { marginTop: 6 }]}>
                   <Text variant="caption1" color={colors.labelSecondary}>
-                    ${(goal.current_amount ?? 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    {formatCurrencyWhole(goal.current_amount ?? 0, currency)}
                   </Text>
                   <Text variant="caption1" color={colors.labelSecondary}>
-                    ${goal.target_amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    {formatCurrencyWhole(goal.target_amount, currency)}
                   </Text>
                 </View>
               </View>

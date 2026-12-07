@@ -474,6 +474,7 @@ export default {
   'split.detail.empty': 'No expenses yet',
   'split.detail.addFirst': 'Add first expense',
   'split.detail.swipeHint': 'Swipe left on an expense to edit or delete it',
+  'split.detail.you': '(you)',
 
   // Expense sheet
   'split.expense.add': 'Add Expense',

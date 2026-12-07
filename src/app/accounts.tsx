@@ -24,6 +24,8 @@ import { EditAccountSheet } from '@/components/EditAccountSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon } from '@/components/ui/Icon';
+import { useCurrency } from '@/context/CurrencyContext';
+import { formatCurrency } from '@/constants/currencies';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -180,14 +182,6 @@ return (
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatCurrency(value: number): string {
-  const formatted = Math.abs(value).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return value < 0 ? `-$${formatted}` : `$${formatted}`;
-}
-
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function AccountsScreen() {
@@ -196,6 +190,7 @@ export default function AccountsScreen() {
   const colors = Colors[colorScheme];
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { currency } = useCurrency();
 
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -261,7 +256,7 @@ export default function AccountsScreen() {
           <View style={styles.section}>
             <Card radius={Spacing.radius.xl} padding={Spacing.lg} style={{ backgroundColor: colors.backgroundGrouped }}>
               <Text variant="footnote" color={colors.labelSecondary}>{t('accounts.totalBalance')}</Text>
-              <Text variant="title1" style={{ marginTop: 4 }}>{formatCurrency(totalBalance)}</Text>
+              <Text variant="title1" style={{ marginTop: 4 }}>{formatCurrency(totalBalance, currency)}</Text>
               <Text variant="caption1" color={colors.labelSecondary} style={{ marginTop: 4 }}>
                 {t('accounts.count', { count: accounts.length })}
               </Text>
@@ -334,7 +329,7 @@ export default function AccountsScreen() {
                     <View style={{ flex: 1 }}>
                       <Text variant="subheadline" numberOfLines={1}>{account.name}</Text>
                       <Text variant="caption1" color={colors.labelSecondary} style={{ marginTop: 2 }}>
-                        {t('accounts.initialBalance')}: {formatCurrency(account.initial_balance ?? 0)}
+                        {t('accounts.initialBalance')}: {formatCurrency(account.initial_balance ?? 0, currency)}
                       </Text>
                     </View>
                     <Text
@@ -342,7 +337,7 @@ export default function AccountsScreen() {
                       color={account.balance >= 0 ? colors.income : colors.expense}
                       style={{ fontWeight: '600' }}
                     >
-                      {formatCurrency(account.balance ?? 0)}
+                      {formatCurrency(account.balance ?? 0, currency)}
                     </Text>
                   </View>
                 </SwipeableRow>

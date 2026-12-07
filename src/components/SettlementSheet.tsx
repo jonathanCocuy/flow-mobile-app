@@ -15,6 +15,7 @@ import { Spacing } from '@/constants/Spacing';
 import { Icon } from '@/components/ui/Icon';
 import { supabase } from '@/lib/supabase';
 import type { DashboardAccount } from '@/types/finance';
+import { formatCurrency } from '@/constants/currencies';
 
 interface SharedMember {
   id: string;
@@ -35,7 +36,7 @@ interface SettlementSheetProps {
 }
 
 function fmtCOP(n: number): string {
-  return Math.abs(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  return formatCurrency(Math.abs(n), 'COP');
 }
 
 export function SettlementSheet({ visible, onClose, groupId, balances, accounts, onSettled }: SettlementSheetProps) {
@@ -134,14 +135,14 @@ export function SettlementSheet({ visible, onClose, groupId, balances, accounts,
                 ]}>
                 <View style={[styles.dot, { backgroundColor: m.color }]} />
                 <Text variant="subheadline" style={{ flex: 1, fontWeight: m.is_me ? '700' : '500' }}>
-                  {m.name}{m.is_me ? ' (tú)' : ''}
+                  {m.name}{m.is_me ? ` ${t('split.detail.you')}` : ''}
                 </Text>
                 <Text style={{
                   fontSize: 14,
                   fontWeight: '700',
                   color: m.net > 1 ? colors.income : m.net < -1 ? colors.expense : colors.labelSecondary,
                 }}>
-                  {m.net > 1 ? '+' : m.net < -1 ? '-' : ''}${fmtCOP(m.net)}
+                  {m.net > 1 ? '+' : m.net < -1 ? '-' : ''}{fmtCOP(m.net)}
                 </Text>
               </View>
             ))}
@@ -201,7 +202,7 @@ export function SettlementSheet({ visible, onClose, groupId, balances, accounts,
                           : t('split.settle.youOwe', { name: row.member.name })}
                       </Text>
                       <Text variant="footnote" style={{ fontWeight: '700', color: row.isIncome ? colors.income : colors.expense }}>
-                        ${fmtCOP(row.amount)} COP
+                        {fmtCOP(row.amount)}
                       </Text>
                     </View>
                     <TouchableOpacity

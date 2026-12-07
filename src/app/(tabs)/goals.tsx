@@ -18,6 +18,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import type { DashboardAccount } from '@/types/finance';
+import { useCurrency } from '@/context/CurrencyContext';
+import { formatCurrencyWhole } from '@/constants/currencies';
 
 type SavingsGoal = {
   id: string;
@@ -90,6 +92,7 @@ export default function GoalsScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const insets = useSafeAreaInsets();
+  const { currency } = useCurrency();
 
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [accounts, setAccounts] = useState<DashboardAccount[]>([]);
@@ -171,13 +174,13 @@ export default function GoalsScreen() {
                 <Card style={{ flex: 1 }} radius={Spacing.radius.lg} padding={Spacing.md}>
                   <Text variant="caption1" color={colors.labelSecondary}>{t('goals.saved')}</Text>
                   <Text variant="title3" style={{ marginTop: 4 }}>
-                    ${totalSaved.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    {formatCurrencyWhole(totalSaved, currency)}
                   </Text>
                 </Card>
                 <Card style={{ flex: 1 }} radius={Spacing.radius.lg} padding={Spacing.md}>
                   <Text variant="caption1" color={colors.labelSecondary}>{t('goal.targetAmount')}</Text>
                   <Text variant="title3" style={{ marginTop: 4 }}>
-                    ${totalTarget.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    {formatCurrencyWhole(totalTarget, currency)}
                   </Text>
                 </Card>
               </View>
@@ -243,10 +246,10 @@ export default function GoalsScreen() {
                       </View>
                       <View style={styles.amountRow}>
                         <Text variant="caption1" color={colors.labelSecondary}>
-                          ${current.toLocaleString('en-US', { maximumFractionDigits: 0 })} {t('goals.saved')}
+                          {formatCurrencyWhole(current, currency)} {t('goals.saved')}
                         </Text>
                         <Text variant="caption1" color={colors.labelSecondary}>
-                          ${Math.max(0, goal.target_amount - current).toLocaleString('en-US', { maximumFractionDigits: 0 })} {t('goals.toGo')}
+                          {formatCurrencyWhole(Math.max(0, goal.target_amount - current), currency)} {t('goals.toGo')}
                         </Text>
                       </View>
                     </View>

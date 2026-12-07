@@ -32,7 +32,7 @@ import type { DashboardAccount, UserCategory } from '@/types/finance';
 import { CategoryModal } from '@/components/CategoryModal';
 import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { useCurrency } from '@/context/CurrencyContext';
-import { SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/constants/currencies';
+import { SUPPORTED_CURRENCIES, type SupportedCurrency, formatCurrency } from '@/constants/currencies';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -68,9 +68,6 @@ function ChevronDownIcon({ color }: { color: string }) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatBalance(value: number): string {
-  return Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -673,6 +670,7 @@ function AccountSelect({
   placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { currency: baseCurrency } = useCurrency();
   const selected = accounts.find(a => a.id === selectedId);
 
   return (
@@ -687,7 +685,7 @@ function AccountSelect({
             <View style={[styles.accountDot, { backgroundColor: selected.color || colors.tint }]} />
             <View style={styles.accountMiddle}>
               <Text variant="callout" style={{ fontWeight: '500' }}>{selected.name}</Text>
-              <Text variant="caption1" color={colors.labelSecondary}>${formatBalance(selected.balance)}</Text>
+              <Text variant="caption1" color={colors.labelSecondary}>{formatCurrency(selected.balance, baseCurrency)}</Text>
             </View>
           </>
         ) : (
@@ -708,7 +706,7 @@ function AccountSelect({
                 <View style={[styles.accountDot, { backgroundColor: acc.color || colors.tint }]} />
                 <View style={styles.accountMiddle}>
                   <Text variant="callout" style={{ fontWeight: '500' }}>{acc.name}</Text>
-                  <Text variant="caption1" color={colors.labelSecondary}>${formatBalance(acc.balance)}</Text>
+                  <Text variant="caption1" color={colors.labelSecondary}>{formatCurrency(acc.balance, baseCurrency)}</Text>
                 </View>
                 {selectedId === acc.id && <CheckIcon color={colors.tint} />}
               </TouchableOpacity>

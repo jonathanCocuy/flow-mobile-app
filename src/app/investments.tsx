@@ -18,6 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon } from '@/components/ui/Icon';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
+import { formatCurrency } from '@/constants/currencies';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import type { InvestmentRecord } from '@/types/finance';
@@ -170,10 +171,7 @@ const INVESTMENT_TYPES = ['etf', 'stock', 'crypto', 'fund', 'other'] as const;
 const CURRENCIES = ['COP', 'USD'] as const;
 
 function fmtAmount(amount: number, currency: string): string {
-  if (currency === 'COP') {
-    return `$${Math.round(amount).toLocaleString('es-CO')}`;
-  }
-  return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+  return formatCurrency(currency === 'COP' ? Math.round(amount) : amount, currency);
 }
 
 // ── Form ──────────────────────────────────────────────────────────────────────
@@ -559,7 +557,7 @@ export default function InvestmentsScreen() {
                   <Card style={{ flex: 1 }} radius={Spacing.radius.lg} padding={Spacing.md}>
                     <Text variant="caption1" color={colors.labelSecondary}>{t('investments.totalCOP')}</Text>
                     <Text variant="title3" style={{ marginTop: 4 }}>
-                      ${Math.round(totalCOP).toLocaleString('es-CO')}
+                      {fmtAmount(totalCOP, 'COP')}
                     </Text>
                   </Card>
                 )}
@@ -567,7 +565,7 @@ export default function InvestmentsScreen() {
                   <Card style={{ flex: 1 }} radius={Spacing.radius.lg} padding={Spacing.md}>
                     <Text variant="caption1" color={colors.labelSecondary}>{t('investments.totalUSD')}</Text>
                     <Text variant="title3" style={{ marginTop: 4 }}>
-                      ${totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {fmtAmount(totalUSD, 'USD')}
                     </Text>
                   </Card>
                 )}

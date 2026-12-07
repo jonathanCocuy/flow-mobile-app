@@ -13,16 +13,8 @@ import { Text } from '@/components/ui/Text';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import type { DashboardAccount } from '@/types/finance';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatCurrency(value: number): string {
-  const formatted = Math.abs(value).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return value < 0 ? `-$${formatted}` : `$${formatted}`;
-}
+import { useCurrency } from '@/context/CurrencyContext';
+import { formatCurrency } from '@/constants/currencies';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -63,6 +55,7 @@ export function BalanceExpandCard({ frontContent, accounts, cardBg, cardBorder, 
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const { currency } = useCurrency();
 
   const [expanded, setExpanded] = useState(false);
   const [animValue] = useState(() => new Animated.Value(0));
@@ -155,7 +148,7 @@ export function BalanceExpandCard({ frontContent, accounts, cardBg, cardBorder, 
                   {acc.name}
                 </Text>
                 <Text variant="subheadline" color={cardText} style={{ fontWeight: '600' }}>
-                  {balanceVisible ? formatCurrency(acc.balance ?? 0) : '••••'}
+                  {balanceVisible ? formatCurrency(acc.balance ?? 0, currency) : '••••'}
                 </Text>
               </View>
             ))}

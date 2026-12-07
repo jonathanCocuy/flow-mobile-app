@@ -470,6 +470,7 @@ export default {
   'split.detail.empty': 'Nenhuma despesa ainda',
   'split.detail.addFirst': 'Adicionar primeira despesa',
   'split.detail.swipeHint': 'Deslize uma despesa para editá-la ou excluí-la',
+  'split.detail.you': '(você)',
 
   // Expense sheet
   'split.expense.add': 'Adicionar despesa',

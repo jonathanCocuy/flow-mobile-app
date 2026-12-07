@@ -20,6 +20,7 @@ import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
+import { formatCurrency } from '@/constants/currencies';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { RecurringTemplate, RecurringConfirmation } from '@/types/finance';
 
@@ -785,7 +786,7 @@ export default function RecurringScreen() {
                             style={{ fontWeight: '600' }}
                             color={conf.type === 'income' ? colors.income : colors.expense}
                           >
-                            {conf.type === 'expense' ? '-' : '+'}{conf.amount.toLocaleString('es-CO')} {conf.currency}
+                            {conf.type === 'expense' ? '-' : '+'}{formatCurrency(conf.amount, conf.currency)}
                           </Text>
                         </View>
                         <View style={{ flexDirection: 'row', gap: Spacing.xs }}>
@@ -824,7 +825,7 @@ export default function RecurringScreen() {
                   <View style={{ flex: 1 }}>
                     <Text variant="caption1" color={colors.labelSecondary}>{t('recurring.obligations')}</Text>
                     <Text variant="title3" style={{ marginTop: 4 }} color={colors.expense}>
-                      ${Math.round(monthlyExpenses).toLocaleString('es-CO')} COP
+                      {formatCurrency(Math.round(monthlyExpenses), 'COP')}
                     </Text>
                   </View>
                   <View style={{ gap: 6, alignItems: 'flex-end' }}>
@@ -890,7 +891,7 @@ export default function RecurringScreen() {
                           style={{ fontWeight: '600', marginRight: 4 }}
                           color={tpl.type === 'income' ? colors.income : colors.expense}
                         >
-                          {tpl.type === 'expense' ? '-' : '+'}{tpl.amount.toLocaleString('es-CO')} {tpl.currency}
+                          {tpl.type === 'expense' ? '-' : '+'}{formatCurrency(tpl.amount, tpl.currency)}
                         </Text>
                       </TouchableOpacity>
                       <Switch

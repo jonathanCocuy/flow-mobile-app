@@ -18,6 +18,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { UserCategory } from '@/types/finance';
 import { categoryDisplayLabel } from '@/utils/categoryLabel';
+import { useCurrency } from '@/context/CurrencyContext';
+import { formatCurrencyWhole } from '@/constants/currencies';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 
@@ -93,6 +95,7 @@ export default function BudgetsScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const insets = useSafeAreaInsets();
+  const { currency } = useCurrency();
 
   const [budgets, setBudgets] = useState<BudgetRow[]>([]);
   const [categories, setCategories] = useState<UserCategory[]>([]);
@@ -244,10 +247,10 @@ export default function BudgetsScreen() {
                 <Text variant="footnote" color={colors.labelSecondary}>{t('budgets.thisMonth')}</Text>
                 <View style={styles.summaryRow}>
                   <Text variant="title1">
-                    ${totalSpent.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    {formatCurrencyWhole(totalSpent, currency)}
                   </Text>
                   <Text variant="callout" color={colors.labelSecondary}>
-                    {'/ $'}{totalLimit.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    {'/ '}{formatCurrencyWhole(totalLimit, currency)}
                   </Text>
                 </View>
                 <View style={[styles.progressTrack, { backgroundColor: colors.fillPrimary, marginTop: Spacing.sm }]}>
@@ -289,7 +292,7 @@ export default function BudgetsScreen() {
                               {budget.rollover_enabled && budget.rollover_amount > 0 && (
                                 <View style={[styles.rolloverBadge, { backgroundColor: `${colors.income}18` }]}>
                                   <Text variant="caption2" color={colors.income} style={{ fontWeight: '600' }}>
-                                    {`+$${budget.rollover_amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
+                                    {`+${formatCurrencyWhole(budget.rollover_amount, currency)}`}
                                   </Text>
                                 </View>
                               )}
@@ -299,9 +302,9 @@ export default function BudgetsScreen() {
                               style={{ fontWeight: '600' }}
                               color={budget.isOverBudget ? colors.expense : colors.label}
                             >
-                              ${budget.spent.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                              {formatCurrencyWhole(budget.spent, currency)}
                               <Text variant="caption1" color={colors.labelSecondary}>
-                                {' / $'}{budget.effective_limit.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                                {' / '}{formatCurrencyWhole(budget.effective_limit, currency)}
                               </Text>
                             </Text>
                           </View>
@@ -315,8 +318,8 @@ export default function BudgetsScreen() {
                             color={budget.isOverBudget ? colors.expense : colors.labelSecondary}
                           >
                             {budget.isOverBudget
-                              ? `$${Math.abs(budget.remaining).toLocaleString('en-US', { maximumFractionDigits: 0 })} ${t('budgets.overspent')}`
-                              : `$${budget.remaining.toLocaleString('en-US', { maximumFractionDigits: 0 })} ${t('budgets.remaining')}`}
+                              ? `${formatCurrencyWhole(Math.abs(budget.remaining), currency)} ${t('budgets.overspent')}`
+                              : `${formatCurrencyWhole(budget.remaining, currency)} ${t('budgets.remaining')}`}
                           </Text>
                         </View>
                       </TouchableOpacity>

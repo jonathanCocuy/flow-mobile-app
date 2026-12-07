@@ -32,3 +32,15 @@ export function formatCurrency(amount: number, currency: string): string {
     minimumFractionDigits: 0,
   }).format(amount);
 }
+
+/** Like formatCurrency, but always rounds to whole units — for budget/goal summaries. */
+export function formatCurrencyWhole(amount: number, currency: string): string {
+  const info = CURRENCY_INFO[currency as SupportedCurrency];
+  const locale = info?.locale ?? 'en-US';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(amount);
+}

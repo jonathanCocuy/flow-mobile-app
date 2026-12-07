@@ -27,6 +27,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon } from '@/components/ui/Icon';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
+import { formatCurrency } from '@/constants/currencies';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { SettlementSheet } from '@/components/SettlementSheet';
 import type { DashboardAccount } from '@/types/finance';
@@ -118,7 +119,7 @@ function TrashIcon({ color }: { color: string }) {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function fmtCOP(n: number): string {
-  return Math.abs(n).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  return formatCurrency(Math.abs(n), 'COP');
 }
 
 function todayISO(): string {
@@ -579,7 +580,7 @@ export default function SplitDetailScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
                 {totalExpenses > 0 && (
                   <Text variant="caption1" color={colors.labelSecondary}>
-                    Total: ${fmtCOP(totalExpenses)} COP
+                    Total: {fmtCOP(totalExpenses)}
                   </Text>
                 )}
                 {totalExpenses > 0 && (
@@ -600,7 +601,7 @@ export default function SplitDetailScreen() {
               <View key={m.id} style={[styles.balanceRow, i < balances.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
                 <View style={[styles.memberDotSmall, { backgroundColor: m.color }]} />
                 <Text variant="subheadline" style={{ flex: 1, fontWeight: m.is_me ? '700' : '500' }}>
-                  {m.name}{m.is_me ? ' (tú)' : ''}
+                  {m.name}{m.is_me ? ` ${t('split.detail.you')}` : ''}
                 </Text>
                 <Text
                   style={{
@@ -608,7 +609,7 @@ export default function SplitDetailScreen() {
                     fontWeight: '700',
                     color: m.net > 1 ? colors.income : m.net < -1 ? colors.expense : colors.labelSecondary,
                   }}>
-                  {m.net > 1 ? '+' : m.net < -1 ? '-' : ''}${fmtCOP(m.net)}
+                  {m.net > 1 ? '+' : m.net < -1 ? '-' : ''}{fmtCOP(m.net)}
                 </Text>
               </View>
             ))}
@@ -680,7 +681,7 @@ export default function SplitDetailScreen() {
                         </View>
                       </View>
                       <Text variant="callout" style={{ fontWeight: '700', color: colors.label }}>
-                        ${fmtCOP(exp.amount)}
+                        {fmtCOP(exp.amount)}
                       </Text>
                     </TouchableOpacity>
                   </SwipeableRow>

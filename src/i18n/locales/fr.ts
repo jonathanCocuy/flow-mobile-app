@@ -470,6 +470,7 @@ export default {
   'split.detail.empty': 'Aucune dépense pour l\'instant',
   'split.detail.addFirst': 'Ajouter une dépense',
   'split.detail.swipeHint': 'Glissez une dépense pour la modifier ou la supprimer',
+  'split.detail.you': '(toi)',
 
   // Expense sheet
   'split.expense.add': 'Ajouter une dépense',
