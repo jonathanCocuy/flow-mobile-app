@@ -357,6 +357,7 @@ export default {
   'recurring.error.amountInvalid': 'Ingresa un monto válido.',
   'recurring.error.accountRequired': 'Selecciona una cuenta.',
   'recurring.error.categoryRequired': 'Selecciona una categoría.',
+  'recurring.pending.title': 'Pendientes de confirmar',
   'recurring.obligations': 'Obligaciones mensuales',
   'recurring.swipeHint': 'Desliza un elemento hacia la izquierda para editarlo o eliminarlo.',
   'weekdays.sunday': 'Domingo',

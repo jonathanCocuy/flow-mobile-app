@@ -21,7 +21,7 @@ import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import type { RecurringTemplate } from '@/types/finance';
+import type { RecurringTemplate, RecurringConfirmation } from '@/types/finance';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -462,11 +462,14 @@ function RecurringSheet({
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScroll}>
                 {categories.map(cat => {
-                  const selected = form.category_id === cat.id;
+                  // category_id actually holds the category's stable `name`
+                  // key, matching transactions.category/budgets.category —
+                  // not the row's uuid `id`, which those tables never store.
+                  const selected = form.category_id === cat.name;
                   return (
                     <TouchableOpacity
                       key={cat.id}
-                      onPress={() => setForm(p => ({ ...p, category_id: cat.id }))}
+                      onPress={() => setForm(p => ({ ...p, category_id: cat.name }))}
                       style={[styles.categoryPill, {
                         backgroundColor: selected ? `${cat.color}20` : colors.fillPrimary,
                         borderColor: selected ? cat.color : 'transparent',
@@ -658,6 +661,8 @@ export default function RecurringScreen() {
   const [templates, setTemplates] = useState<RecurringTemplate[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [pending, setPending] = useState<RecurringConfirmation[]>([]);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringTemplate | null>(null);
@@ -668,20 +673,37 @@ export default function RecurringScreen() {
     if (!silent) setLoading(true);
     try {
       await supabase.rpc('process_recurring_transactions', { p_user_id: user.id });
-      const [tplRes, accRes, catRes] = await Promise.all([
+      const [tplRes, accRes, catRes, pendingRes] = await Promise.all([
         supabase.from('recurring_templates').select('*').eq('user_id', user.id).order('description'),
         supabase.from('accounts').select('id, name').eq('user_id', user.id),
         supabase.from('categories').select('id, name, label, icon, color, is_custom_label').eq('user_id', user.id),
+        supabase
+          .from('recurring_confirmations')
+          .select('id, template_id, due_date, description, icon, amount, currency, type, status')
+          .eq('user_id', user.id)
+          .eq('status', 'pending')
+          .order('due_date', { ascending: false }),
       ]);
       setTemplates((tplRes.data ?? []) as RecurringTemplate[]);
       setAccounts((accRes.data ?? []) as Account[]);
       setCategories((catRes.data ?? []) as Category[]);
+      setPending((pendingRes.data ?? []) as RecurringConfirmation[]);
     } finally {
       setLoading(false);
     }
   }, [user]);
 
   useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
+
+  async function resolveConfirmation(confirmation: RecurringConfirmation, accept: boolean) {
+    setResolvingId(confirmation.id);
+    await supabase.rpc('resolve_recurring_confirmation', {
+      p_confirmation_id: confirmation.id,
+      p_accept: accept,
+    });
+    setResolvingId(null);
+    fetchData(true);
+  }
 
   async function toggleActive(tpl: RecurringTemplate) {
     await supabase.from('recurring_templates').update({ is_active: !tpl.is_active }).eq('id', tpl.id);
@@ -733,6 +755,67 @@ export default function RecurringScreen() {
           </View>
         ) : (
           <>
+            {/* Pending confirmations — due payments awaiting accept/decline */}
+            {pending.length > 0 && (
+              <View style={{ paddingHorizontal: Spacing.screenHorizontal, marginTop: Spacing.md }}>
+                <Text variant="footnote" color={colors.labelSecondary} style={[styles.fieldLabel, { marginBottom: 8 }]}>
+                  {t('recurring.pending.title').toUpperCase()}
+                </Text>
+                <Card radius={Spacing.radius.lg} padding={0} style={{ overflow: 'hidden' }}>
+                  {pending.map((conf, i) => (
+                    <View key={conf.id}>
+                      {i > 0 && (
+                        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 72 }} />
+                      )}
+                      <View style={[styles.rowOuter, { paddingHorizontal: Spacing.md }]}>
+                        <View style={[styles.iconCircle, {
+                          backgroundColor: conf.type === 'income' ? colors.income + '20' : colors.expense + '20',
+                        }]}>
+                          <Icon
+                            name={isKnownIcon(conf.icon) ? conf.icon : 'CreditCard'}
+                            size={19}
+                            color={conf.type === 'income' ? colors.income : colors.expense}
+                          />
+                        </View>
+                        <View style={{ flex: 1, gap: 2, marginLeft: Spacing.sm }}>
+                          <Text variant="callout" style={{ fontWeight: '500' }} numberOfLines={1}>{conf.description}</Text>
+                          <Text
+                            variant="caption1"
+                            style={{ fontWeight: '600' }}
+                            color={conf.type === 'income' ? colors.income : colors.expense}
+                          >
+                            {conf.type === 'expense' ? '-' : '+'}{conf.amount.toLocaleString('es-CO')} {conf.currency}
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: Spacing.xs }}>
+                          <TouchableOpacity
+                            style={[styles.pendingBtn, { backgroundColor: colors.tint, opacity: resolvingId === conf.id ? 0.6 : 1 }]}
+                            onPress={() => resolveConfirmation(conf, true)}
+                            disabled={resolvingId === conf.id}
+                            activeOpacity={0.85}
+                          >
+                            <Text variant="caption1" color={colors.tintForeground} style={{ fontWeight: '700' }}>
+                              {t('notifications.accept')}
+                            </Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.pendingBtn, { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator, opacity: resolvingId === conf.id ? 0.6 : 1 }]}
+                            onPress={() => resolveConfirmation(conf, false)}
+                            disabled={resolvingId === conf.id}
+                            activeOpacity={0.85}
+                          >
+                            <Text variant="caption1" color={colors.labelSecondary} style={{ fontWeight: '600' }}>
+                              {t('notifications.reject')}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </Card>
+              </View>
+            )}
+
             {/* Summary card */}
             <View style={{ paddingHorizontal: Spacing.screenHorizontal, marginTop: Spacing.md }}>
               <Card radius={Spacing.radius.lg} padding={Spacing.md}>
@@ -900,6 +983,10 @@ const styles = StyleSheet.create({
     gap: Spacing.sm, paddingLeft: Spacing.md,
   },
   iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  pendingBtn: {
+    paddingHorizontal: Spacing.sm, paddingVertical: 7,
+    borderRadius: Spacing.radius.full,
+  },
   swipeActions: { flexDirection: 'row' },
   swipeAction: { width: ACTION_WIDTH, justifyContent: 'center', alignItems: 'center', gap: 4 },
   swipeLabel: { fontWeight: '500' },

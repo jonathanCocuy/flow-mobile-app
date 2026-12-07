@@ -77,6 +77,18 @@ export type RecurringTemplate = {
   account_id: string
 }
 
+export type RecurringConfirmation = {
+  id: string
+  template_id: string
+  due_date: string
+  description: string
+  icon: string
+  amount: number
+  currency: string
+  type: 'income' | 'expense'
+  status: 'pending' | 'accepted' | 'declined'
+}
+
 export type SharedMember = {
   id: string
   group_id: string

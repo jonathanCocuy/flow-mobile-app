@@ -27,12 +27,13 @@ interface AppNotification {
   type: string;
   title: string;
   body: string;
-  data: { group_id?: string; group_name?: string; member_id?: string } | null;
+  data: { group_id?: string; group_name?: string; member_id?: string; confirmation_id?: string } | null;
   read: boolean;
   created_at: string;
 }
 
 type MemberStatus = 'pending' | 'accepted' | 'rejected';
+type ConfirmationStatus = 'pending' | 'accepted' | 'declined';
 
 /** Unread count for the header badge. */
 export async function fetchUnreadCount(): Promise<number> {
@@ -62,6 +63,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
 
   const [items, setItems] = useState<AppNotification[]>([]);
   const [statuses, setStatuses] = useState<Record<string, MemberStatus>>({});
+  const [confirmationStatuses, setConfirmationStatuses] = useState<Record<string, ConfirmationStatus>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -135,6 +137,22 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
       setStatuses({});
     }
 
+    const confirmationIds = list
+      .filter(n => n.type === 'recurring_confirmation' && n.data?.confirmation_id)
+      .map(n => n.data!.confirmation_id!);
+
+    if (confirmationIds.length) {
+      const { data: confirmations } = await supabase
+        .from('recurring_confirmations')
+        .select('id, status')
+        .in('id', confirmationIds);
+      setConfirmationStatuses(Object.fromEntries(
+        (confirmations ?? []).map(c => [c.id as string, c.status as ConfirmationStatus]),
+      ));
+    } else {
+      setConfirmationStatuses({});
+    }
+
     setLoading(false);
 
     const unread = list.filter(n => !n.read).map(n => n.id);
@@ -191,6 +209,24 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
           }
         }
       }
+      await load();
+      onChangedRef.current?.();
+    }
+    setBusyId(null);
+  };
+
+  const respondRecurring = async (notif: AppNotification, accept: boolean) => {
+    const confirmationId = notif.data?.confirmation_id;
+    if (!confirmationId) return;
+    setBusyId(notif.id);
+    setError('');
+    const { error: rpcError } = await supabase.rpc('resolve_recurring_confirmation', {
+      p_confirmation_id: confirmationId,
+      p_accept: accept,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
       await load();
       onChangedRef.current?.();
     }
@@ -255,6 +291,13 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
                 const isInvite = n.type === 'group_invite' && !!n.data?.member_id;
                 const status = isInvite ? statuses[n.data!.member_id!] : undefined;
 
+                const isRecurringConfirmation = n.type === 'recurring_confirmation' && !!n.data?.confirmation_id;
+                const confirmationStatus = isRecurringConfirmation
+                  ? confirmationStatuses[n.data!.confirmation_id!]
+                  : undefined;
+
+                const icon = isInvite ? 'Users' : isRecurringConfirmation ? 'RefreshCw' : 'Bell';
+
                 return (
                   <View key={n.id}>
                     {idx > 0 && (
@@ -262,7 +305,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
                     )}
                     <View style={styles.row}>
                       <View style={[styles.avatar, { backgroundColor: colors.tint + '18' }]}>
-                        <Icon name={isInvite ? 'Users' : 'Bell'} size={18} color={colors.tint} />
+                        <Icon name={icon} size={18} color={colors.tint} />
                       </View>
 
                       <View style={{ flex: 1, gap: 3 }}>
@@ -302,6 +345,42 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
                               color: status === 'accepted' ? colors.income : colors.expense,
                             }}>
                               {status === 'accepted' ? t('notifications.acceptedChip') : t('notifications.rejectedChip')}
+                            </Text>
+                          </View>
+                        )}
+
+                        {isRecurringConfirmation && confirmationStatus === 'pending' && (
+                          <View style={styles.actionRow}>
+                            <TouchableOpacity
+                              style={[styles.acceptBtn, { backgroundColor: colors.tint, opacity: busyId === n.id ? 0.6 : 1 }]}
+                              onPress={() => respondRecurring(n, true)}
+                              disabled={busyId === n.id}
+                              activeOpacity={0.85}>
+                              <Text variant="caption1" color={colors.tintForeground} style={{ fontWeight: '700' }}>
+                                {t('notifications.accept')}
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[styles.rejectBtn, { borderColor: colors.separator, opacity: busyId === n.id ? 0.6 : 1 }]}
+                              onPress={() => respondRecurring(n, false)}
+                              disabled={busyId === n.id}
+                              activeOpacity={0.85}>
+                              <Text variant="caption1" color={colors.labelSecondary} style={{ fontWeight: '600' }}>
+                                {t('notifications.reject')}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+
+                        {isRecurringConfirmation && (confirmationStatus === 'accepted' || confirmationStatus === 'declined') && (
+                          <View style={[styles.statusChip, {
+                            backgroundColor: confirmationStatus === 'accepted' ? colors.income + '18' : colors.expense + '18',
+                          }]}>
+                            <Text style={{
+                              fontSize: 11, fontWeight: '700',
+                              color: confirmationStatus === 'accepted' ? colors.income : colors.expense,
+                            }}>
+                              {confirmationStatus === 'accepted' ? t('notifications.acceptedChip') : t('notifications.rejectedChip')}
                             </Text>
                           </View>
                         )}

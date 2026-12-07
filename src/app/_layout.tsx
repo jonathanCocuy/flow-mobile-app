@@ -36,8 +36,10 @@ import { Colors } from '@/constants/Colors';
 import { SplashView } from '@/components/SplashView';
 import {
   setupNotificationHandler,
+  registerNotificationCategoriesAsync,
   registerForPushNotificationsAsync,
   addNotificationListeners,
+  checkLastNotificationResponseAsync,
 } from '@/lib/notifications';
 
 // A shortcut launch has to reveal the launcher behind the sheet, so the splash
@@ -49,6 +51,7 @@ if (!launchedFromQuickAdd) {
 
 // Set up foreground notification behavior before any notification can arrive.
 setupNotificationHandler();
+registerNotificationCategoriesAsync();
 
 // ── Auth guard: redirect to (auth), onboarding, or (tabs) ────────────────────
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -87,6 +90,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return;
     registerForPushNotificationsAsync();
+    // Catches an Accept/Decline tap that launched the app cold (terminated).
+    checkLastNotificationResponseAsync();
     return addNotificationListeners();
   }, [user]);
 
