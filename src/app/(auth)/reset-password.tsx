@@ -16,10 +16,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { hapticTap } from '@/utils/haptics';
 
 function validate(password: string, confirm: string) {
   if (password.length < 8) return 'Password must be at least 8 characters.';
@@ -172,14 +174,11 @@ export default function ResetPasswordScreen() {
               ? 'Your password has been changed.'
               : 'Your new password is set. You can sign in now.'}
           </Text>
-          <TouchableOpacity
-            style={[styles.btn, { backgroundColor: colors.tint, alignSelf: 'stretch' }]}
+          <Button
+            label={wasLoggedIn ? 'Continue' : 'Sign In'}
             onPress={() => router.replace(wasLoggedIn ? '/(tabs)' : '/(auth)/login')}
-          >
-            <Text variant="headline" color={colors.tintForeground}>
-              {wasLoggedIn ? 'Continue' : 'Sign In'}
-            </Text>
-          </TouchableOpacity>
+            style={[styles.btn, { alignSelf: 'stretch' }]}
+          />
         </View>
       </SafeAreaView>
     );
@@ -197,15 +196,16 @@ export default function ResetPasswordScreen() {
                 {"The reset link didn't work. It may have expired or already been used. Request a new one."}
               </Text>
               <View style={{ gap: Spacing.xs, alignSelf: 'stretch' }}>
-                <TouchableOpacity
-                  style={[styles.btn, { backgroundColor: colors.tint }]}
+                <Button
+                  label="Request New Link"
                   onPress={() => router.replace('/(auth)/forgot-password')}
-                >
-                  <Text variant="headline" color={colors.tintForeground}>Request New Link</Text>
-                </TouchableOpacity>
+                  style={styles.btn}
+                />
                 <TouchableOpacity
                   style={[styles.btn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator }]}
-                  onPress={() => router.replace('/(auth)/login')}
+                  onPress={() => { hapticTap(); router.replace('/(auth)/login'); }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Back to Sign In"
                 >
                   <Text variant="headline" color={colors.label}>Back to Sign In</Text>
                 </TouchableOpacity>
@@ -222,7 +222,9 @@ export default function ResetPasswordScreen() {
               </Text>
               <TouchableOpacity
                 style={[styles.btn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator, alignSelf: 'stretch' }]}
-                onPress={() => router.replace('/(auth)/login')}
+                onPress={() => { hapticTap(); router.replace('/(auth)/login'); }}
+                accessibilityRole="button"
+                accessibilityLabel="Back to Sign In"
               >
                 <Text variant="headline" color={colors.label}>Back to Sign In</Text>
               </TouchableOpacity>
@@ -302,22 +304,20 @@ export default function ResetPasswordScreen() {
             </View>
           )}
 
-          <TouchableOpacity
-            style={[styles.btn, { backgroundColor: colors.tint, opacity: loading ? 0.75 : 1 }]}
+          <Button
+            label="Save New Password"
             onPress={handleSave}
-            activeOpacity={0.85}
-            disabled={loading}
-          >
-            {loading
-              ? <ActivityIndicator color={colors.tintForeground} />
-              : <Text variant="headline" color={colors.tintForeground}>Save New Password</Text>
-            }
-          </TouchableOpacity>
+            loading={loading}
+            style={styles.btn}
+          />
 
           <TouchableOpacity
             style={styles.cancelBtn}
-            onPress={handleCancel}
+            onPress={() => { hapticTap(); handleCancel(); }}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+            accessibilityState={{ disabled: loading }}
           >
             <Text variant="callout" color={colors.labelSecondary}>Cancel</Text>
           </TouchableOpacity>

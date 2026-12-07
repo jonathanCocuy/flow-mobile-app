@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
-  ActivityIndicator,
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,9 +13,11 @@ import { router } from 'expo-router';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { useAuth } from '@/context/AuthContext';
+import { hapticTap } from '@/utils/haptics';
 
 function Wordmark({ colors, colorScheme }: { colors: typeof Colors[keyof typeof Colors]; colorScheme: 'light' | 'dark' }) {
   return (
@@ -82,12 +83,11 @@ export default function ForgotPasswordScreen() {
               <Text variant="callout" color={colors.labelSecondary} align="center" style={styles.successSub}>
                 Check <Text variant="callout" style={{ fontWeight: '600' }}>{email}</Text> for a link to reset your password.
               </Text>
-              <TouchableOpacity
-                style={[styles.btn, { backgroundColor: colors.tint }]}
+              <Button
+                label="Back to Sign In"
                 onPress={() => router.back()}
-              >
-                <Text variant="headline" color={colors.tintForeground}>Back to Sign In</Text>
-              </TouchableOpacity>
+                style={styles.btn}
+              />
             </View>
           ) : (
             // ── Form state ────────────────────────────────────────────────────
@@ -122,19 +122,19 @@ export default function ForgotPasswordScreen() {
                 </View>
               )}
 
-              <TouchableOpacity
-                style={[styles.btn, { backgroundColor: colors.tint, opacity: loading ? 0.75 : 1 }]}
+              <Button
+                label="Send Reset Link"
                 onPress={handleSend}
-                activeOpacity={0.85}
-                disabled={loading}
-              >
-                {loading
-                  ? <ActivityIndicator color={colors.tintForeground} />
-                  : <Text variant="headline" color={colors.tintForeground}>Send Reset Link</Text>
-                }
-              </TouchableOpacity>
+                loading={loading}
+                style={styles.btn}
+              />
 
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => router.back()}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => { hapticTap(); router.back(); }}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+              >
                 <Text variant="callout" color={colors.labelSecondary}>Cancel</Text>
               </TouchableOpacity>
             </>
