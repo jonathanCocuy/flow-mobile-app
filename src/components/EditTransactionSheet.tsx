@@ -28,6 +28,7 @@ import { Icon, isKnownIcon, transactionIcon } from '@/components/ui/Icon';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import type { DashboardTransaction, DashboardAccount, UserCategory } from '@/types/finance';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { useCurrency } from '@/context/CurrencyContext';
 import { SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/constants/currencies';
 
@@ -450,7 +451,7 @@ export function EditTransactionSheet({
                               color={active ? cat.color : colors.label}
                               style={{ fontWeight: active ? '600' : '400' }}
                             >
-                              {cat.label}
+                              {categoryDisplayLabel(t, cat)}
                             </Text>
                           </TouchableOpacity>
                         );

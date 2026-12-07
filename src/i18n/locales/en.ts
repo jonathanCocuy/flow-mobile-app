@@ -280,6 +280,11 @@ export default {
   'categories.iconPlaceholder': 'Lucide icon name (e.g. Utensils)',
   'categories.save': 'Save Category',
   'categories.error.nameRequired': 'Enter a category name.',
+  'categories.default.food': 'Food',
+  'categories.default.home': 'Home',
+  'categories.default.transport': 'Transport',
+  'categories.default.health': 'Health',
+  'categories.default.leisure': 'Leisure',
 
   // Dashboard quick actions (new)
   'dashboard.action.addBudget': 'Budget',

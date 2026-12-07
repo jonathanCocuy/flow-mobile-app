@@ -11,6 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Card';
@@ -19,6 +20,7 @@ import { Spacing } from '@/constants/Spacing';
 import { useAuth } from '@/context/AuthContext';
 import { useDashboard } from '@/hooks/useDashboard';
 import { Icon, transactionIcon } from '@/components/ui/Icon';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import i18n from '@/i18n';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -70,9 +72,9 @@ function formatTxDate(dateStr: string): string {
 }
 
 
-function getCategoryLabel(category: string, categories: UserCategory[]): string {
+function getCategoryLabel(category: string, categories: UserCategory[], t: TFunction): string {
   const cat = categories.find(c => c.name === category);
-  const raw = cat?.label ?? category;
+  const raw = cat ? categoryDisplayLabel(t, cat) : category;
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
@@ -689,9 +691,10 @@ function BudgetRow({
   colors: AppColors;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   const pct = Math.min(budget.percentage, 100);
   const barColor = budget.isOverBudget ? colors.expense : budget.percentage > 80 ? colors.tintOrange : colors.tintGreen;
-  const label = getCategoryLabel(budget.category, categories);
+  const label = getCategoryLabel(budget.category, categories, t);
   const cat = categories.find(c => c.name === budget.category);
   const catColor = cat?.color ?? colors.tint;
   const catIcon = (cat?.icon ?? 'Tag') as Parameters<typeof Icon>[0]['name'];
@@ -773,8 +776,9 @@ function TransactionRow({
   isLast: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   const iconName = transactionIcon(tx.icon, tx.type, tx.category);
-  const label = getCategoryLabel(tx.category, categories);
+  const label = getCategoryLabel(tx.category, categories, t);
   const displayAmount = tx.amount * (tx.exchange_rate ?? 1);
   const isIncome = tx.type === 'income';
   const isTransfer = tx.type === 'transfer';
@@ -862,7 +866,7 @@ function BudgetPickerModal({
             const cat = categories.find(c => c.name === budget.category);
             const catColor = cat?.color ?? colors.tint;
             const catIcon = (cat?.icon ?? 'Tag') as Parameters<typeof Icon>[0]['name'];
-            const label = getCategoryLabel(budget.category, categories);
+            const label = getCategoryLabel(budget.category, categories, t);
             const isSelected = selected.includes(budget.category);
             const isDisabled = !isSelected && selected.length >= 3;
             return (

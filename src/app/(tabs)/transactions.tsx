@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { DashboardTransaction, DashboardAccount, UserCategory } from '@/types/finance';
 import { useCurrency } from '@/context/CurrencyContext';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 type FilterKey = 'all' | 'income' | 'expense' | 'transfer';
@@ -58,7 +59,7 @@ function formatGroupDate(dateStr: string): string {
 
 function getCategoryLabel(category: string, categories: UserCategory[]): string {
   const cat = categories.find(c => c.name === category);
-  const raw = cat?.label ?? category;
+  const raw = cat ? categoryDisplayLabel(i18n.t, cat) : category;
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 

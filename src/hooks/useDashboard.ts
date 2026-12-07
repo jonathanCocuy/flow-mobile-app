@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { DashboardData, DashboardTransaction, DashboardAccount, BudgetWithProgress, UserCategory, SavingsGoal } from '@/types/finance'
 
-const DEFAULT_CATEGORIES: Omit<UserCategory, 'id'>[] = [
+const DEFAULT_CATEGORIES: Omit<UserCategory, 'id' | 'is_custom_label'>[] = [
   { name: 'food',      label: 'Food',      color: '#f97316', icon: 'Utensils' },
   { name: 'home',      label: 'Home',      color: '#3b82f6', icon: 'Home' },
   { name: 'transport', label: 'Transport', color: '#8b5cf6', icon: 'Car' },
@@ -58,7 +58,7 @@ export function useDashboard() {
           .eq('user_id', user.id),
         supabase
           .from('categories')
-          .select('id, name, label, color, icon')
+          .select('id, name, label, color, icon, is_custom_label')
           .eq('user_id', user.id)
           .order('created_at'),
         supabase
@@ -103,7 +103,7 @@ export function useDashboard() {
         )
         const { data: seeded } = await supabase
           .from('categories')
-          .select('id, name, label, color, icon')
+          .select('id, name, label, color, icon, is_custom_label')
           .eq('user_id', user.id)
           .order('created_at')
         categories = seeded ?? []

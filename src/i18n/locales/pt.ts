@@ -275,6 +275,11 @@ export default {
   'categories.iconPlaceholder': 'Nome do ícone Lucide (ex. Utensils)',
   'categories.save': 'Salvar categoria',
   'categories.error.nameRequired': 'Digite um nome de categoria.',
+  'categories.default.food': 'Alimentação',
+  'categories.default.home': 'Casa',
+  'categories.default.transport': 'Transporte',
+  'categories.default.health': 'Saúde',
+  'categories.default.leisure': 'Lazer',
 
   // Dashboard quick actions (new)
   'dashboard.action.addBudget': 'Orçamento',

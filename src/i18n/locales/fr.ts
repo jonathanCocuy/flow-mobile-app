@@ -275,6 +275,11 @@ export default {
   'categories.iconPlaceholder': 'Nom icône Lucide (ex. Utensils)',
   'categories.save': 'Enregistrer',
   'categories.error.nameRequired': 'Entrez un nom de catégorie.',
+  'categories.default.food': 'Alimentation',
+  'categories.default.home': 'Maison',
+  'categories.default.transport': 'Transport',
+  'categories.default.health': 'Santé',
+  'categories.default.leisure': 'Loisirs',
 
   // Dashboard quick actions (new)
   'dashboard.action.addBudget': 'Budget',

@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon, isKnownIcon } from '@/components/ui/Icon';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -314,7 +315,7 @@ export default function ReportsScreen() {
           .neq('type', 'transfer'),
         supabase
           .from('categories')
-          .select('id, name, label, icon, color')
+          .select('id, name, label, icon, color, is_custom_label')
           .eq('user_id', user.id),
       ]);
 
@@ -349,7 +350,7 @@ export default function ReportsScreen() {
         .map(([id, total]) => {
           const cat = catMap[id];
           return {
-            name: cat?.label ?? id,
+            name: cat ? categoryDisplayLabel(t, cat) : id,
             icon: cat?.icon ?? '•',
             color: cat?.color ?? colors.labelSecondary,
             total,
@@ -363,7 +364,7 @@ export default function ReportsScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user, year]);
+  }, [user, year, t]);
 
   useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
 

@@ -27,6 +27,7 @@ export type UserCategory = {
   label: string
   color: string
   icon: string
+  is_custom_label: boolean
 }
 
 export type BudgetWithProgress = {

@@ -35,7 +35,7 @@ export function useTransactions() {
           .eq('user_id', user.id),
         supabase
           .from('categories')
-          .select('id, name, label, color, icon')
+          .select('id, name, label, color, icon, is_custom_label')
           .eq('user_id', user.id)
           .order('created_at'),
       ])

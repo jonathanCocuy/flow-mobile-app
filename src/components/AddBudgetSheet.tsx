@@ -25,6 +25,7 @@ import { Icon, transactionIcon } from '@/components/ui/Icon';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { UserCategory } from '@/types/finance';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -207,7 +208,7 @@ export function AddBudgetSheet({ visible, onClose, onSuccess, onDelete, categori
                         style={{ fontWeight: selected ? '600' : '400' }}
                         numberOfLines={1}
                       >
-                        {cat.label}
+                        {categoryDisplayLabel(t, cat)}
                       </Text>
                       {selected && <CheckIcon color={cat.color} />}
                     </TouchableOpacity>
@@ -265,7 +266,12 @@ export function AddBudgetSheet({ visible, onClose, onSuccess, onDelete, categori
       <ConfirmDialog
         visible={deleteConfirm}
         title={t('budgets.deleteTitle')}
-        message={t('budgets.deleteMessage', { name: categories.find(c => c.name === category)?.label ?? category })}
+        message={t('budgets.deleteMessage', {
+          name: (() => {
+            const cat = categories.find(c => c.name === category);
+            return cat ? categoryDisplayLabel(t, cat) : category;
+          })(),
+        })}
         confirmLabel={t('common.delete')}
         cancelLabel={t('common.cancel')}
         destructive

@@ -22,6 +22,7 @@ import { CategoryModal, type CategoryData } from '@/components/CategoryModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { NotificationsSheet, fetchUnreadCount } from '@/components/NotificationsSheet';
 import { ChangePasswordSheet } from '@/components/ChangePasswordSheet';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { PermissionsSheet } from '@/components/PermissionsSheet';
 import { ThemeSheet } from '@/components/ThemeSheet';
 import { MfaSheet } from '@/components/MfaSheet';
@@ -364,7 +365,7 @@ export default function ProfileScreen() {
     if (!authUser) { setLoading(false); return; }
 
     const [catsRes, budgetsRes, goalsRes, txRes, unreadRes, profileRes] = await Promise.all([
-      supabase.from('categories').select('id, label, color, icon').eq('user_id', authUser.id).order('created_at'),
+      supabase.from('categories').select('id, name, label, color, icon, is_custom_label').eq('user_id', authUser.id).order('created_at'),
       supabase.from('budgets').select('id', { count: 'exact', head: true }).eq('user_id', authUser.id),
       supabase.from('savings_goals').select('id', { count: 'exact', head: true }).eq('user_id', authUser.id),
       supabase.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', authUser.id),
@@ -589,7 +590,7 @@ export default function ProfileScreen() {
                   ) : (
                     <View style={[styles.categoryDot, { backgroundColor: cat.color }]} />
                   )}
-                  <Text variant="caption1" numberOfLines={1}>{cat.label}</Text>
+                  <Text variant="caption1" numberOfLines={1}>{categoryDisplayLabel(t, cat)}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>

@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { categoryDisplayLabel, DEFAULT_CATEGORY_KEYS } from '@/utils/categoryLabel';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -24,9 +25,13 @@ const CATEGORY_COLORS = [
 
 export interface CategoryData {
   id: string;
+  // The stable, untranslated key (e.g. "food") used to resolve a translated
+  // display label for the 5 seeded default categories.
+  name: string;
   label: string;
   color: string;
   icon: string;
+  is_custom_label: boolean;
 }
 
 function XIcon({ color }: { color: string }) {
@@ -79,7 +84,7 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
     if (!visible) return;
     if (category) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLabel(category.label);
+      setLabel(categoryDisplayLabel(t, category));
       setColor(category.color);
       setIcon(category.icon || '');
     } else {
@@ -88,7 +93,7 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
       setIcon('');
     }
     setError(null);
-  }, [visible, category]);
+  }, [visible, category, t]);
 
   function dismissSheet() {
     Keyboard.dismiss();
@@ -126,9 +131,21 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
       if (!user) throw new Error('Not authenticated');
 
       if (category) {
+        // A default category's `name` (e.g. "food") never changes — that's
+        // what ties it to existing transactions/budgets — so its label stays
+        // auto-translated by that key. Only flip is_custom_label when the
+        // saved text actually diverges from the current language's default,
+        // so the user's own wording survives future language switches; if
+        // they type it back to match, it re-syncs with the translation.
+        const updates: { label: string; color: string; icon: string; is_custom_label?: boolean } = {
+          label: trimmedLabel, color, icon: trimmedIcon,
+        };
+        if (DEFAULT_CATEGORY_KEYS.has(category.name)) {
+          updates.is_custom_label = trimmedLabel !== t(`categories.default.${category.name}`);
+        }
         const { error: dbError } = await supabase
           .from('categories')
-          .update({ label: trimmedLabel, color, icon: trimmedIcon })
+          .update(updates)
           .eq('id', category.id);
         if (dbError) throw dbError;
       } else {
@@ -280,7 +297,7 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
       <ConfirmDialog
         visible={deleteDialogVisible}
         title={t('categories.deleteTitle')}
-        message={category ? t('categories.deleteMessage', { name: category.label }) : ''}
+        message={category ? t('categories.deleteMessage', { name: categoryDisplayLabel(t, category) }) : ''}
         confirmLabel={t('common.delete')}
         cancelLabel={t('common.cancel')}
         destructive

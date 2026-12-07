@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CategoryModal, type CategoryData } from '@/components/CategoryModal';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 
@@ -71,7 +72,7 @@ export default function CategoriesScreen() {
       if (!user) return;
       const { data } = await supabase
         .from('categories')
-        .select('id, label, color, icon')
+        .select('id, name, label, color, icon, is_custom_label')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true });
       setCategories(data ?? []);
@@ -146,7 +147,7 @@ export default function CategoriesScreen() {
                         <View style={[styles.catDot, { backgroundColor: cat.color }]} />
                       )}
                     </View>
-                    <Text variant="callout" style={{ flex: 1, fontWeight: '500' }}>{cat.label}</Text>
+                    <Text variant="callout" style={{ flex: 1, fontWeight: '500' }}>{categoryDisplayLabel(t, cat)}</Text>
                     <Icon name="ChevronRight" size={16} color={colors.labelTertiary} />
                   </TouchableOpacity>
                   {index < categories.length - 1 && (

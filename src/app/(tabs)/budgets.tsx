@@ -17,6 +17,7 @@ import { Icon, transactionIcon } from '@/components/ui/Icon';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { UserCategory } from '@/types/finance';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 
@@ -132,7 +133,7 @@ export default function BudgetsScreen() {
           .lte('date', endOfPrevMonth),
         supabase
           .from('categories')
-          .select('id, name, label, color, icon')
+          .select('id, name, label, color, icon, is_custom_label')
           .eq('user_id', user.id),
       ]);
 
@@ -182,7 +183,7 @@ export default function BudgetsScreen() {
   const getCategoryInfo = (catName: string) => {
     const cat = categories.find(c => c.name === catName);
     return {
-      label: cat?.label ?? catName,
+      label: cat ? categoryDisplayLabel(t, cat) : catName,
       color: cat?.color ?? '#8b5cf6',
       icon: transactionIcon(cat?.icon, 'expense', catName),
     };

@@ -30,6 +30,7 @@ import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput } from '@/utils/amount';
 import type { DashboardAccount, UserCategory } from '@/types/finance';
 import { CategoryModal } from '@/components/CategoryModal';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { useCurrency } from '@/context/CurrencyContext';
 import { SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/constants/currencies';
 
@@ -502,7 +503,7 @@ export function AddTransactionSheet({
                               color={active ? cat.color : colors.label}
                               style={{ fontWeight: active ? '600' : '400' }}
                             >
-                              {cat.label}
+                              {categoryDisplayLabel(t, cat)}
                             </Text>
                           </TouchableOpacity>
                         );

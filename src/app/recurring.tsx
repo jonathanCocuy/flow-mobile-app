@@ -17,6 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon, isKnownIcon } from '@/components/ui/Icon';
+import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -181,7 +182,7 @@ const TYPES = ['expense', 'income'] as const;
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Account { id: string; name: string; }
-interface Category { id: string; label: string; icon: string; color: string; }
+interface Category { id: string; name: string; label: string; icon: string; color: string; is_custom_label: boolean; }
 
 interface FormState {
   icon: string;
@@ -482,7 +483,7 @@ function RecurringSheet({
                         color={selected ? cat.color : colors.label}
                         style={{ fontWeight: selected ? '600' : '400' }}
                       >
-                        {cat.label}
+                        {categoryDisplayLabel(t, cat)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -670,7 +671,7 @@ export default function RecurringScreen() {
       const [tplRes, accRes, catRes] = await Promise.all([
         supabase.from('recurring_templates').select('*').eq('user_id', user.id).order('description'),
         supabase.from('accounts').select('id, name').eq('user_id', user.id),
-        supabase.from('categories').select('id, label, icon, color').eq('user_id', user.id),
+        supabase.from('categories').select('id, name, label, icon, color, is_custom_label').eq('user_id', user.id),
       ]);
       setTemplates((tplRes.data ?? []) as RecurringTemplate[]);
       setAccounts((accRes.data ?? []) as Account[]);
