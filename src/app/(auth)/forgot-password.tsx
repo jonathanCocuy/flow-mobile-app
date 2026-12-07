@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
@@ -41,6 +42,7 @@ const wordmarkStyles = StyleSheet.create({
 });
 
 export default function ForgotPasswordScreen() {
+  const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { resetPassword } = useAuth();
@@ -79,12 +81,12 @@ export default function ForgotPasswordScreen() {
               <View style={[styles.iconBox, { backgroundColor: `${colors.tint}18` }]}>
                 <Icon name="Mail" size={48} color={colors.tint} strokeWidth={1.5} />
               </View>
-              <Text variant="title2" align="center">Email Sent</Text>
+              <Text variant="title2" align="center">{t('forgotPassword.success.title')}</Text>
               <Text variant="callout" color={colors.labelSecondary} align="center" style={styles.successSub}>
-                Check <Text variant="callout" style={{ fontWeight: '600' }}>{email}</Text> for a link to reset your password.
+                {t('forgotPassword.success.subtitle', { email })}
               </Text>
               <Button
-                label="Back to Sign In"
+                label={t('register.success.backToSignIn')}
                 onPress={() => router.back()}
                 style={styles.btn}
               />
@@ -94,15 +96,15 @@ export default function ForgotPasswordScreen() {
             <>
               <Wordmark colors={colors} colorScheme={colorScheme} />
               <View style={styles.header}>
-                <Text variant="title1">Forgot Password?</Text>
+                <Text variant="title1">{t('forgotPassword.title')}</Text>
                 <Text variant="callout" color={colors.labelSecondary} style={{ marginTop: 6 }}>
-                  {"Enter your email and we'll send you a reset link."}
+                  {t('forgotPassword.subtitle')}
                 </Text>
               </View>
 
               <View style={[styles.formCard, { backgroundColor: colors.backgroundGroupedSecondary, borderColor: colors.separator }]}>
                 <Input
-                  label="Email"
+                  label={t('forgotPassword.email')}
                   value={email}
                   onChangeText={(t) => { setEmail(t); setError(null); }}
                   keyboardType="email-address"
@@ -123,7 +125,7 @@ export default function ForgotPasswordScreen() {
               )}
 
               <Button
-                label="Send Reset Link"
+                label={t('forgotPassword.submit')}
                 onPress={handleSend}
                 loading={loading}
                 style={styles.btn}
@@ -133,9 +135,9 @@ export default function ForgotPasswordScreen() {
                 style={styles.cancelBtn}
                 onPress={() => { hapticTap(); router.back(); }}
                 accessibilityRole="button"
-                accessibilityLabel="Cancel"
+                accessibilityLabel={t('common.cancel')}
               >
-                <Text variant="callout" color={colors.labelSecondary}>Cancel</Text>
+                <Text variant="callout" color={colors.labelSecondary}>{t('common.cancel')}</Text>
               </TouchableOpacity>
             </>
           )}

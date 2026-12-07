@@ -61,6 +61,26 @@ export default {
   'register.error.passwordMismatch': 'As senhas não coincidem.',
   'register.error.emailTaken': 'Este e-mail já está registrado. Tente entrar.',
 
+  // Forgot / reset password
+  'forgotPassword.title': 'Esqueceu a senha?',
+  'forgotPassword.subtitle': 'Digite seu e-mail e enviaremos um link para redefini-la.',
+  'forgotPassword.email': 'E-mail',
+  'forgotPassword.submit': 'Enviar link',
+  'forgotPassword.success.title': 'E-mail enviado',
+  'forgotPassword.success.subtitle': 'Verifique {{email}} para encontrar o link de redefinição de senha.',
+  'resetPassword.title': 'Nova senha',
+  'resetPassword.subtitle': 'Escolha uma senha forte para sua conta.',
+  'resetPassword.newPassword': 'Nova senha',
+  'resetPassword.submit': 'Salvar nova senha',
+  'resetPassword.done.title': 'Senha atualizada',
+  'resetPassword.done.subtitleLoggedIn': 'Sua senha foi alterada.',
+  'resetPassword.done.subtitleLoggedOut': 'Sua nova senha foi definida. Você já pode entrar.',
+  'resetPassword.invalid.title': 'Link inválido ou expirado',
+  'resetPassword.invalid.subtitle': 'O link não funcionou. Ele pode ter expirado ou já ter sido usado. Solicite um novo.',
+  'resetPassword.invalid.requestNew': 'Solicitar novo link',
+  'resetPassword.verifying': 'Verificando link…',
+  'resetPassword.verifyingHint': 'Aguarde um momento, isso pode levar alguns segundos.',
+
   // Onboarding
   'onboarding.next': 'Próximo',
   'onboarding.skip': 'Pular',
@@ -76,6 +96,7 @@ export default {
 
   // Common actions
   'common.cancel': 'Cancelar',
+  'common.continue': 'Continuar',
   'common.done': 'Concluído',
   'common.delete': 'Excluir',
   'common.today': 'Hoje',

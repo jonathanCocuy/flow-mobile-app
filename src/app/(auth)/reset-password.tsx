@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
@@ -23,13 +24,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { hapticTap } from '@/utils/haptics';
 
-function validate(password: string, confirm: string) {
-  if (password.length < 8) return 'Password must be at least 8 characters.';
-  if (password !== confirm) return 'Passwords do not match.';
-  return null;
-}
-
 function PasswordStrength({ password }: { password: string }) {
+  const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
 
@@ -45,7 +41,12 @@ function PasswordStrength({ password }: { password: string }) {
 
   if (!password) return null;
 
-  const labels = ['Weak', 'Fair', 'Good', 'Strong'];
+  const labels = [
+    t('register.passwordStrength.weak'),
+    t('register.passwordStrength.fair'),
+    t('register.passwordStrength.good'),
+    t('register.passwordStrength.strong'),
+  ];
   const barColors = [colors.expense, colors.tintOrange, colors.tintGreen, colors.income];
 
   return (
@@ -81,9 +82,16 @@ const pwStyles = StyleSheet.create({
 });
 
 export default function ResetPasswordScreen() {
+  const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { height } = useWindowDimensions();
+
+  function validate(password: string, confirm: string) {
+    if (password.length < 8) return t('register.error.passwordShort');
+    if (password !== confirm) return t('register.error.passwordMismatch');
+    return null;
+  }
 
   const [ready, setReady] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
@@ -168,14 +176,14 @@ export default function ResetPasswordScreen() {
           <View style={[styles.iconBox, { backgroundColor: `${colors.income}18` }]}>
             <Icon name="Key" size={48} color={colors.tint} strokeWidth={1.5} />
           </View>
-          <Text variant="title1" align="center">Password Updated</Text>
+          <Text variant="title1" align="center">{t('resetPassword.done.title')}</Text>
           <Text variant="callout" color={colors.labelSecondary} align="center" style={{ lineHeight: 24 }}>
             {wasLoggedIn
-              ? 'Your password has been changed.'
-              : 'Your new password is set. You can sign in now.'}
+              ? t('resetPassword.done.subtitleLoggedIn')
+              : t('resetPassword.done.subtitleLoggedOut')}
           </Text>
           <Button
-            label={wasLoggedIn ? 'Continue' : 'Sign In'}
+            label={wasLoggedIn ? t('common.continue') : t('login.submit')}
             onPress={() => router.replace(wasLoggedIn ? '/(tabs)' : '/(auth)/login')}
             style={[styles.btn, { alignSelf: 'stretch' }]}
           />
@@ -191,13 +199,13 @@ export default function ResetPasswordScreen() {
           {timedOut ? (
             <>
               <Icon name="AlertTriangle" size={48} color={colors.expense} strokeWidth={1.5} />
-              <Text variant="title2" align="center">Link Invalid or Expired</Text>
+              <Text variant="title2" align="center">{t('resetPassword.invalid.title')}</Text>
               <Text variant="callout" color={colors.labelSecondary} align="center" style={{ lineHeight: 24 }}>
-                {"The reset link didn't work. It may have expired or already been used. Request a new one."}
+                {t('resetPassword.invalid.subtitle')}
               </Text>
               <View style={{ gap: Spacing.xs, alignSelf: 'stretch' }}>
                 <Button
-                  label="Request New Link"
+                  label={t('resetPassword.invalid.requestNew')}
                   onPress={() => router.replace('/(auth)/forgot-password')}
                   style={styles.btn}
                 />
@@ -205,9 +213,9 @@ export default function ResetPasswordScreen() {
                   style={[styles.btn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator }]}
                   onPress={() => { hapticTap(); router.replace('/(auth)/login'); }}
                   accessibilityRole="button"
-                  accessibilityLabel="Back to Sign In"
+                  accessibilityLabel={t('register.success.backToSignIn')}
                 >
-                  <Text variant="headline" color={colors.label}>Back to Sign In</Text>
+                  <Text variant="headline" color={colors.label}>{t('register.success.backToSignIn')}</Text>
                 </TouchableOpacity>
               </View>
             </>
@@ -215,18 +223,18 @@ export default function ResetPasswordScreen() {
             <>
               <ActivityIndicator color={colors.tint} />
               <Text variant="callout" color={colors.labelSecondary} style={{ marginTop: Spacing.md }}>
-                Verifying link…
+                {t('resetPassword.verifying')}
               </Text>
               <Text variant="footnote" color={colors.labelTertiary} align="center">
-                Wait a moment, this may take a few seconds.
+                {t('resetPassword.verifyingHint')}
               </Text>
               <TouchableOpacity
                 style={[styles.btn, { backgroundColor: colors.backgroundGroupedSecondary, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.separator, alignSelf: 'stretch' }]}
                 onPress={() => { hapticTap(); router.replace('/(auth)/login'); }}
                 accessibilityRole="button"
-                accessibilityLabel="Back to Sign In"
+                accessibilityLabel={t('register.success.backToSignIn')}
               >
-                <Text variant="headline" color={colors.label}>Back to Sign In</Text>
+                <Text variant="headline" color={colors.label}>{t('register.success.backToSignIn')}</Text>
               </TouchableOpacity>
             </>
           )}
@@ -262,21 +270,21 @@ export default function ResetPasswordScreen() {
 
           {/* Header */}
           <View style={styles.header}>
-            <Text variant="largeTitle">New Password</Text>
+            <Text variant="largeTitle">{t('resetPassword.title')}</Text>
             <Text variant="callout" color={colors.labelSecondary} style={{ marginTop: 4 }}>
-              Choose a strong password for your account.
+              {t('resetPassword.subtitle')}
             </Text>
           </View>
 
           {/* Form */}
           <View style={[styles.formCard, { backgroundColor: colors.backgroundGroupedSecondary, borderColor: colors.separator }]}>
             <Input
-              label="New Password"
+              label={t('resetPassword.newPassword')}
               value={password}
-              onChangeText={(t) => { setPassword(t); setError(null); }}
+              onChangeText={(v) => { setPassword(v); setError(null); }}
               secureToggle
               returnKeyType="next"
-              placeholder="Min. 8 characters"
+              placeholder={t('register.passwordPlaceholder')}
               textContentType="newPassword"
               autoComplete="new-password"
               autoFocus
@@ -284,16 +292,16 @@ export default function ResetPasswordScreen() {
             {password.length > 0 && <PasswordStrength password={password} />}
             <View style={[styles.sep, { backgroundColor: colors.separator }]} />
             <Input
-              label="Confirm Password"
+              label={t('register.confirmPassword')}
               value={confirm}
-              onChangeText={(t) => { setConfirm(t); setError(null); }}
+              onChangeText={(v) => { setConfirm(v); setError(null); }}
               secureToggle
               returnKeyType="done"
               onSubmitEditing={handleSave}
-              placeholder="Repeat your password"
+              placeholder={t('register.confirmPlaceholder')}
               textContentType="newPassword"
               autoComplete="new-password"
-              error={confirm && password !== confirm ? 'Passwords do not match' : undefined}
+              error={confirm && password !== confirm ? t('register.passwordMismatch') : undefined}
             />
           </View>
 
@@ -305,7 +313,7 @@ export default function ResetPasswordScreen() {
           )}
 
           <Button
-            label="Save New Password"
+            label={t('resetPassword.submit')}
             onPress={handleSave}
             loading={loading}
             style={styles.btn}
@@ -316,10 +324,10 @@ export default function ResetPasswordScreen() {
             onPress={() => { hapticTap(); handleCancel(); }}
             disabled={loading}
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t('common.cancel')}
             accessibilityState={{ disabled: loading }}
           >
-            <Text variant="callout" color={colors.labelSecondary}>Cancel</Text>
+            <Text variant="callout" color={colors.labelSecondary}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>

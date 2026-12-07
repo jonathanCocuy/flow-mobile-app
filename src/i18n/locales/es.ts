@@ -61,6 +61,26 @@ export default {
   'register.error.passwordMismatch': 'Las contraseñas no coinciden.',
   'register.error.emailTaken': 'Este correo ya está registrado. Intenta iniciar sesión.',
 
+  // Forgot / reset password
+  'forgotPassword.title': '¿Olvidaste tu contraseña?',
+  'forgotPassword.subtitle': 'Ingresa tu correo y te enviaremos un enlace para restablecerla.',
+  'forgotPassword.email': 'Correo electrónico',
+  'forgotPassword.submit': 'Enviar enlace',
+  'forgotPassword.success.title': 'Correo enviado',
+  'forgotPassword.success.subtitle': 'Revisa {{email}} para encontrar el enlace y restablecer tu contraseña.',
+  'resetPassword.title': 'Nueva contraseña',
+  'resetPassword.subtitle': 'Elige una contraseña segura para tu cuenta.',
+  'resetPassword.newPassword': 'Nueva contraseña',
+  'resetPassword.submit': 'Guardar nueva contraseña',
+  'resetPassword.done.title': 'Contraseña actualizada',
+  'resetPassword.done.subtitleLoggedIn': 'Tu contraseña ha sido cambiada.',
+  'resetPassword.done.subtitleLoggedOut': 'Tu nueva contraseña ya está lista. Ya puedes iniciar sesión.',
+  'resetPassword.invalid.title': 'Enlace inválido o expirado',
+  'resetPassword.invalid.subtitle': 'El enlace no funcionó. Puede haber expirado o ya haber sido usado. Solicita uno nuevo.',
+  'resetPassword.invalid.requestNew': 'Solicitar nuevo enlace',
+  'resetPassword.verifying': 'Verificando enlace…',
+  'resetPassword.verifyingHint': 'Espera un momento, esto puede tardar unos segundos.',
+
   // Onboarding
   'onboarding.next': 'Siguiente',
   'onboarding.skip': 'Omitir',
@@ -76,6 +96,7 @@ export default {
 
   // Common actions
   'common.cancel': 'Cancelar',
+  'common.continue': 'Continuar',
   'common.done': 'Listo',
   'common.delete': 'Eliminar',
   'common.today': 'Hoy',

@@ -61,6 +61,26 @@ export default {
   'register.error.passwordMismatch': 'Passwords do not match.',
   'register.error.emailTaken': 'This email is already registered. Try signing in.',
 
+  // Forgot / reset password
+  'forgotPassword.title': 'Forgot Password?',
+  'forgotPassword.subtitle': "Enter your email and we'll send you a reset link.",
+  'forgotPassword.email': 'Email',
+  'forgotPassword.submit': 'Send Reset Link',
+  'forgotPassword.success.title': 'Email Sent',
+  'forgotPassword.success.subtitle': 'Check {{email}} for a link to reset your password.',
+  'resetPassword.title': 'New Password',
+  'resetPassword.subtitle': 'Choose a strong password for your account.',
+  'resetPassword.newPassword': 'New Password',
+  'resetPassword.submit': 'Save New Password',
+  'resetPassword.done.title': 'Password Updated',
+  'resetPassword.done.subtitleLoggedIn': 'Your password has been changed.',
+  'resetPassword.done.subtitleLoggedOut': 'Your new password is set. You can sign in now.',
+  'resetPassword.invalid.title': 'Link Invalid or Expired',
+  'resetPassword.invalid.subtitle': "The reset link didn't work. It may have expired or already been used. Request a new one.",
+  'resetPassword.invalid.requestNew': 'Request New Link',
+  'resetPassword.verifying': 'Verifying link…',
+  'resetPassword.verifyingHint': 'Wait a moment, this may take a few seconds.',
+
   // Onboarding
   'onboarding.next': 'Next',
   'onboarding.skip': 'Skip',
@@ -76,6 +96,7 @@ export default {
 
   // Common actions
   'common.cancel': 'Cancel',
+  'common.continue': 'Continue',
   'common.done': 'Done',
   'common.delete': 'Delete',
   'common.today': 'Today',

@@ -61,6 +61,26 @@ export default {
   'register.error.passwordMismatch': 'Les mots de passe ne correspondent pas.',
   'register.error.emailTaken': 'Cet e-mail est déjà enregistré. Essayez de vous connecter.',
 
+  // Forgot / reset password
+  'forgotPassword.title': 'Mot de passe oublié ?',
+  'forgotPassword.subtitle': 'Entrez votre e-mail et nous vous envoyons un lien de réinitialisation.',
+  'forgotPassword.email': 'E-mail',
+  'forgotPassword.submit': 'Envoyer le lien',
+  'forgotPassword.success.title': 'E-mail envoyé',
+  'forgotPassword.success.subtitle': 'Consultez {{email}} pour trouver le lien de réinitialisation de votre mot de passe.',
+  'resetPassword.title': 'Nouveau mot de passe',
+  'resetPassword.subtitle': 'Choisissez un mot de passe sécurisé pour votre compte.',
+  'resetPassword.newPassword': 'Nouveau mot de passe',
+  'resetPassword.submit': 'Enregistrer le nouveau mot de passe',
+  'resetPassword.done.title': 'Mot de passe mis à jour',
+  'resetPassword.done.subtitleLoggedIn': 'Votre mot de passe a été modifié.',
+  'resetPassword.done.subtitleLoggedOut': 'Votre nouveau mot de passe est défini. Vous pouvez vous connecter maintenant.',
+  'resetPassword.invalid.title': 'Lien invalide ou expiré',
+  'resetPassword.invalid.subtitle': "Le lien n'a pas fonctionné. Il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
+  'resetPassword.invalid.requestNew': 'Demander un nouveau lien',
+  'resetPassword.verifying': 'Vérification du lien…',
+  'resetPassword.verifyingHint': 'Patientez un instant, cela peut prendre quelques secondes.',
+
   // Onboarding
   'onboarding.next': 'Suivant',
   'onboarding.skip': 'Passer',
@@ -76,6 +96,7 @@ export default {
 
   // Common actions
   'common.cancel': 'Annuler',
+  'common.continue': 'Continuer',
   'common.done': 'Terminer',
   'common.delete': 'Supprimer',
   'common.today': "Aujourd'hui",
