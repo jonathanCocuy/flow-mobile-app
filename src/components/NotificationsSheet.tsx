@@ -266,7 +266,13 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
                   ? confirmationStatuses[n.data!.confirmation_id!]
                   : undefined;
 
-                const icon = isInvite ? 'Users' : isRecurringConfirmation ? 'RefreshCw' : 'Bell';
+                const icon = isInvite
+                  ? 'Users'
+                  : isRecurringConfirmation
+                  ? 'RefreshCw'
+                  : n.type === 'budget_alert'
+                  ? 'AlertTriangle'
+                  : 'Bell';
 
                 return (
                   <View key={n.id}>
