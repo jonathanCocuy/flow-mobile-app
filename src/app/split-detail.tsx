@@ -690,7 +690,7 @@ export default function SplitDetailScreen() {
                               <Text style={{ fontSize: 11, color: payer.color, fontWeight: '600' }}>{payer.name}</Text>
                             </View>
                           )}
-                          <Text variant="caption2" color={colors.labelTertiary}>{fmtDate(exp.date)}</Text>
+                          <Text variant="caption2" color={colors.labelTertiary} maxFontSizeMultiplier={1.3}>{fmtDate(exp.date)}</Text>
                         </View>
                       </View>
                       <Text variant="callout" style={{ fontWeight: '700', color: colors.label }}>

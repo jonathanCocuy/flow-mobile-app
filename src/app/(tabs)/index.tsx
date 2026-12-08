@@ -826,7 +826,7 @@ function TransactionRow({
           >
             {isIncome ? '+' : tx.type === 'transfer' ? '' : '-'}{formatCurrency(displayAmount)}
           </Text>
-          <Text variant="caption2" color={colors.labelTertiary}>{formatTxDate(tx.date)}</Text>
+          <Text variant="caption2" color={colors.labelTertiary} maxFontSizeMultiplier={1.3}>{formatTxDate(tx.date)}</Text>
         </View>
       </TouchableOpacity>
       {!isLast && (

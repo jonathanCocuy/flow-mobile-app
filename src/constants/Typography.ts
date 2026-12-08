@@ -100,7 +100,7 @@ export const TextStyles = {
   caption2: {
     fontFamily: FontFamily.interRegular,
     fontSize: 11,
-    lineHeight: 13,
+    lineHeight: 14,
     letterSpacing: 0.07,
   },
 

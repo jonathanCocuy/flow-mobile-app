@@ -287,7 +287,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
                       <View style={{ flex: 1, gap: 3 }}>
                         <Text variant="callout" style={{ fontWeight: '600' }}>{n.title}</Text>
                         <Text variant="caption1" color={colors.labelSecondary}>{n.body}</Text>
-                        <Text variant="caption2" color={colors.labelTertiary}>{fmtWhen(n.created_at)}</Text>
+                        <Text variant="caption2" color={colors.labelTertiary} maxFontSizeMultiplier={1.3}>{fmtWhen(n.created_at)}</Text>
 
                         {isInvite && status === 'pending' && (
                           <View style={styles.actionRow}>
