@@ -302,13 +302,6 @@ export default function DashboardScreen() {
                 </View>
               )}
             </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.addButton, { backgroundColor: colors.tint }]}
-              activeOpacity={0.8}
-              onPress={handleOpenAddTransaction}
-            >
-              <PlusIcon color={colors.tintForeground} />
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -965,7 +958,7 @@ const pickerStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingBottom: 24 },
+  scroll: { paddingBottom: 96 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1002,13 +995,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     textAlignVertical: 'center',
   } as const,
-  addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   fab: {
     position: 'absolute',
     right: Spacing.screenHorizontal,
