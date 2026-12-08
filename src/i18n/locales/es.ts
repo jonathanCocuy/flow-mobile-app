@@ -206,6 +206,8 @@ export default {
   'transactions.filter.transfer': 'Transferencias',
   'transactions.empty': 'Sin transacciones aún',
   'transactions.search': 'Buscar transacciones…',
+  'transactions.showFilters': 'Mostrar filtros',
+  'transactions.hideFilters': 'Ocultar filtros',
   'transactions.monthAll': 'Todos los meses',
   'transactions.accountAll': 'Todas las cuentas',
   'transactions.add.title': 'Nueva transacción',

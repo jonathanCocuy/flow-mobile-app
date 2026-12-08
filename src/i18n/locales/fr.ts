@@ -204,6 +204,8 @@ export default {
   'transactions.filter.transfer': 'Virements',
   'transactions.empty': 'Aucune transaction',
   'transactions.search': 'Rechercher…',
+  'transactions.showFilters': 'Afficher les filtres',
+  'transactions.hideFilters': 'Masquer les filtres',
   'transactions.monthAll': 'Tous les mois',
   'transactions.accountAll': 'Tous les comptes',
   'transactions.add.title': 'Nouvelle transaction',

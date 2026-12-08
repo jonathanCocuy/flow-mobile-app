@@ -184,6 +184,7 @@ export default function TransactionsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editTx, setEditTx] = useState<DashboardTransaction | null>(null);
 
@@ -234,8 +235,17 @@ export default function TransactionsScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top }]}
       >
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <Text variant="largeTitle">{t('transactions.title')}</Text>
+          <TouchableOpacity
+            onPress={() => setShowFilters(v => !v)}
+            style={[styles.filtersToggle, { backgroundColor: showFilters ? colors.tint : colors.fillPrimary }]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t(showFilters ? 'transactions.hideFilters' : 'transactions.showFilters')}
+          >
+            <Icon name="SlidersHorizontal" size={18} color={showFilters ? colors.tintForeground : colors.labelSecondary} />
+          </TouchableOpacity>
         </View>
 
         {/* Search bar */}
@@ -252,6 +262,8 @@ export default function TransactionsScreen() {
           />
         </View>
 
+        {showFilters && (
+        <>
         {/* Type filter chips */}
         <ScrollView
           horizontal
@@ -340,6 +352,8 @@ export default function TransactionsScreen() {
               </TouchableOpacity>
             ))}
           </ScrollView>
+        )}
+        </>
         )}
 
         {/* Loading state */}
@@ -447,6 +461,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     paddingVertical: 0,
+  },
+  filtersToggle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   filters: {
     paddingHorizontal: Spacing.screenHorizontal,

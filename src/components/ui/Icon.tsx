@@ -39,7 +39,7 @@ import {
   ReceiptText, ShieldCheck, Mountain, Sailboat, Gem, Palmtree,
   X, Check, CheckCircle, Info, TriangleAlert,
   Lock, HandCoins, Download, FileUp, Search,
-  ChevronRight,
+  ChevronRight, SlidersHorizontal,
   type LucideProps,
 } from 'lucide-react-native';
 
@@ -102,6 +102,7 @@ const REGISTRY = {
   // UI icons (not in picker, used for close/check/info/settings controls)
   X, Check, CheckCircle, Info, TriangleAlert,
   Lock, Trash2: TrashIcon, HandCoins, Download, FileUp, Search, ChevronRight,
+  SlidersHorizontal,
 } satisfies Record<string, React.ComponentType<LucideProps>>;
 
 export type IconName = keyof typeof REGISTRY;
