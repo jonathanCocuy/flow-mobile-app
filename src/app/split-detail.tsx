@@ -12,6 +12,7 @@ import {
   Animated,
   PanResponder,
   Alert,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -225,6 +226,8 @@ function DetailSkeleton() {
 
 // ── ExpenseSheet ──────────────────────────────────────────────────────────────
 
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
 interface ExpenseSheetProps {
   visible: boolean;
   editing: SharedExpense | null;
@@ -252,6 +255,24 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
+
+  function dismiss() {
+    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
+  }
+
+  const panResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
+    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
+    onPanResponderRelease: (_, { dy, vy }) => {
+      if (dy > 100 || vy > 0.8) {
+        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
+      } else {
+        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
+      }
+    },
+  }), [translateY, onClose]);
 
   const reset = useCallback(() => {
     if (editing) {
@@ -277,6 +298,13 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useEffect(() => { if (visible) reset(); }, [visible, reset]);
+
+  React.useEffect(() => {
+    if (visible) {
+      translateY.setValue(SCREEN_HEIGHT);
+      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
+    }
+  }, [visible, translateY]);
 
   const patch = (key: keyof ExpenseForm, val: string) => setForm(prev => ({ ...prev, [key]: val }));
 
@@ -305,8 +333,8 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
       }
       onSaved();
       onClose();
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Error');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }
@@ -318,14 +346,19 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
   }];
 
   return (
-    <Modal visible={visible} animationType="slide" transparent statusBarTranslucent>
+    <Modal visible={visible} animationType="none" transparent statusBarTranslucent onRequestClose={dismiss}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
-        <View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }]}>
+        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} />
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
           <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} />
-          <Text variant="title3" style={{ marginBottom: Spacing.md, fontWeight: '700' }}>
-            {editing ? t('split.expense.edit') : t('split.expense.add')}
-          </Text>
+          <View style={styles.expenseSheetHeader}>
+            <Text variant="title3" style={{ fontWeight: '700' }}>
+              {editing ? t('split.expense.edit') : t('split.expense.add')}
+            </Text>
+            <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+              <Icon name="X" size={20} color={colors.labelSecondary} />
+            </TouchableOpacity>
+          </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={styles.fieldGroup}>
@@ -450,7 +483,7 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
               {saving ? '...' : editing ? t('split.expense.update') : t('split.expense.save')}
             </Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -827,6 +860,12 @@ const styles = StyleSheet.create({
   sheetHandle: {
     width: 36, height: 4, borderRadius: 2,
     alignSelf: 'center', marginBottom: Spacing.sm,
+  },
+  expenseSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
   },
   fieldGroup: { gap: 6, marginBottom: Spacing.sm },
   fieldLabel: { letterSpacing: 0.5, marginLeft: 2 },
