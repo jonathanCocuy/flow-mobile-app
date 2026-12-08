@@ -208,21 +208,18 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
+        <GestureDetector gesture={panGesture}>
         <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary }, animatedSheetStyle]}>
-          <GestureDetector gesture={panGesture}>
-            <View>
-              <View style={styles.handleZone}>
-                <View style={[styles.handle, { backgroundColor: colors.separator }]} />
-              </View>
+          <View style={styles.handleZone}>
+            <View style={[styles.handle, { backgroundColor: colors.separator }]} />
+          </View>
 
-              <View style={styles.header}>
-                <Text variant="headline">{t('notifications.title')}</Text>
-                <TouchableOpacity onPress={dismissSheet} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Text variant="body" color={colors.tint}>{t('transactions.add.cancel')}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </GestureDetector>
+          <View style={styles.header}>
+            <Text variant="headline">{t('notifications.title')}</Text>
+            <TouchableOpacity onPress={dismissSheet} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text variant="body" color={colors.tint}>{t('transactions.add.cancel')}</Text>
+            </TouchableOpacity>
+          </View>
 
           <ScrollView
             style={styles.scroll}
@@ -368,6 +365,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
             )}
           </ScrollView>
         </Animated.View>
+        </GestureDetector>
       </GestureHandlerRootView>
     </Modal>
   );

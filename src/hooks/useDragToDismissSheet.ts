@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Dimensions } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from 'react-native-reanimated';
+import { Easing, useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from 'react-native-reanimated';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SPRING = { damping: 18, stiffness: 170 };
+const ENTRANCE = { duration: 280, easing: Easing.out(Easing.cubic) };
 const DISMISS_DISTANCE = 100;
 const DISMISS_VELOCITY = 800;
 
@@ -20,7 +21,7 @@ export function useDragToDismissSheet(visible: boolean, onClose: () => void) {
   useEffect(() => {
     if (visible) {
       translateY.value = SCREEN_HEIGHT;
-      translateY.value = withSpring(0, SPRING);
+      translateY.value = withTiming(0, ENTRANCE);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- translateY is a stable shared-value ref
   }, [visible]);

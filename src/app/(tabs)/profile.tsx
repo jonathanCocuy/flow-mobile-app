@@ -97,12 +97,11 @@ function LanguageSheet({ visible, current, onClose }: {
         <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
+        <GestureDetector gesture={panGesture}>
         <Animated.View style={[sheetStyles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
-          <GestureDetector gesture={panGesture}>
-            <View style={sheetStyles.handleZone}>
-              <View style={[sheetStyles.handle, { backgroundColor: colors.separator }]} />
-            </View>
-          </GestureDetector>
+          <View style={sheetStyles.handleZone}>
+            <View style={[sheetStyles.handle, { backgroundColor: colors.separator }]} />
+          </View>
           <View style={sheetStyles.header}>
             <Text variant="headline">{t('lang.select')}</Text>
             <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
@@ -138,6 +137,7 @@ function LanguageSheet({ visible, current, onClose }: {
             })}
           </View>
         </Animated.View>
+        </GestureDetector>
       </GestureHandlerRootView>
     </Modal>
   );

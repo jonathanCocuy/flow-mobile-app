@@ -461,10 +461,9 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
       <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} />
+        <GestureDetector gesture={panGesture}>
         <ReAnimated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
-          <GestureDetector gesture={panGesture}>
-            <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} />
-          </GestureDetector>
+          <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md }}>
             <Text variant="title3" style={{ fontWeight: '700' }}>
               {editing ? t('split.editGroup') : t('split.addGroup')}
@@ -638,6 +637,7 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
             </Text>
           </TouchableOpacity>
         </ReAnimated.View>
+        </GestureDetector>
       </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
