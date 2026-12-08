@@ -35,6 +35,7 @@ import { NotificationsSheet, fetchUnreadCount } from '@/components/Notifications
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { AnimatedBalance } from '@/components/ui/AnimatedBalance';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { BudgetWithProgress, DashboardTransaction, UserCategory, SavingsGoal } from '@/types/finance';
 
@@ -332,9 +333,19 @@ export default function DashboardScreen() {
                   <View style={styles.balanceSkeleton}>
                     <Skeleton width={180} height={40} radius={10} />
                   </View>
+                ) : balanceVisible ? (
+                  <AnimatedBalance
+                    value={data.totalBalance}
+                    formatter={formatCurrency}
+                    variant="displayMedium"
+                    color={cardText}
+                    upColor={colors.income}
+                    downColor={colors.expense}
+                    containerStyle={styles.balanceAmount}
+                  />
                 ) : (
                   <Text variant="displayMedium" color={cardText} align="center" style={styles.balanceAmount}>
-                    {balanceVisible ? formatCurrency(data.totalBalance) : '$•••••'}
+                    $•••••
                   </Text>
                 )}
 
