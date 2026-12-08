@@ -329,11 +329,7 @@ export default function DashboardScreen() {
                 </View>
 
                 {/* Balance amount */}
-                {loading ? (
-                  <View style={styles.balanceSkeleton}>
-                    <Skeleton width={180} height={40} radius={10} />
-                  </View>
-                ) : balanceVisible ? (
+                {balanceVisible ? (
                   <AnimatedBalance
                     value={data.totalBalance}
                     formatter={formatCurrency}
@@ -1050,12 +1046,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  balanceSkeleton: {
-    height: 56,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginVertical: Spacing.xs,
   },
   balanceAmount: {
     marginTop: 4,
