@@ -570,7 +570,7 @@ export default function DashboardScreen() {
         pointerEvents="none"
       />
       <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.tint, bottom: Spacing.tabBarHeight + Spacing.md }]}
+        style={[styles.fab, { backgroundColor: colors.tint, bottom: Spacing.lg }]}
         activeOpacity={0.85}
         onPress={handleOpenAddTransaction}
         accessibilityRole="button"
