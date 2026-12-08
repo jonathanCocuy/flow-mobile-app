@@ -387,7 +387,7 @@ export default function DashboardScreen() {
         </View>
 
         {/* Quick Actions */}
-        <View style={styles.section}>
+        <View style={styles.quickActionsSection}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -414,6 +414,13 @@ export default function DashboardScreen() {
               </TouchableOpacity>
             ))}
           </ScrollView>
+          <LinearGradient
+            colors={['transparent', colors.backgroundGrouped]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.quickActionsFade}
+            pointerEvents="none"
+          />
         </View>
 
         {/* Getting Started Checklist */}
@@ -1055,9 +1062,20 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     marginTop: 4,
   },
+  quickActionsSection: {
+    marginTop: Spacing.sm,
+  },
   quickActions: {
     flexDirection: 'row',
     gap: Spacing.lg,
+    paddingHorizontal: Spacing.screenHorizontal,
+  },
+  quickActionsFade: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: 32,
   },
   quickAction: {
     alignItems: 'center',
