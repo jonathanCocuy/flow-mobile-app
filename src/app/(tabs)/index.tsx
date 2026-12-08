@@ -81,41 +81,33 @@ function getCategoryLabel(category: string, categories: UserCategory[], t: TFunc
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
-function PlusIcon({ color }: { color: string }) {
+function PlusIcon({ color, size = 20 }: { color: string; size?: number }) {
   return (
-    <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
       <Path d="M10 4V16M4 10H16" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
     </Svg>
   );
 }
 
-function AddCircleIcon({ color }: { color: string }) {
+function ChartIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-      <Path d="M12 5v14M5 12h14" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-function ChartIcon({ color }: { color: string }) {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M18 20V10M12 20V4M6 20v-6" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
 
-function TargetIcon({ color }: { color: string }) {
+function TargetIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" stroke={color} strokeWidth={1.5} strokeLinecap="round" />
     </Svg>
   );
 }
 
-function WalletIcon({ color }: { color: string }) {
+function WalletIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M2 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7z" stroke={color} strokeWidth={1.8} />
       <Path d="M2 10h20" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
       <Path d="M16 15h2" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
@@ -260,14 +252,13 @@ export default function DashboardScreen() {
   };
 
   const quickActions = [
-    { key: 'add',         label: t('dashboard.action.add'),         icon: (c: string) => <AddCircleIcon color={c} />,              onPress: handleOpenAddTransaction },
-    { key: 'accounts',    label: t('dashboard.action.accounts'),    icon: (c: string) => <WalletIcon color={c} />,                 onPress: () => router.push('/accounts') },
-    { key: 'addBudget',   label: t('dashboard.action.addBudget'),   icon: (c: string) => <ChartIcon color={c} />,                   onPress: () => setBudgetSheetOpen(true) },
-    { key: 'addGoal',     label: t('dashboard.action.addGoal'),     icon: (c: string) => <TargetIcon color={c} />,                  onPress: () => setGoalSheetOpen(true) },
-    { key: 'investments', label: t('dashboard.action.investments'), icon: (c: string) => <Icon name="TrendingUp" size={24} color={c} />, onPress: () => router.push('/investments') },
-    { key: 'recurring',   label: t('dashboard.action.recurring'),   icon: (c: string) => <Icon name="RefreshCw" size={24} color={c} />,  onPress: () => router.push('/recurring') },
-    { key: 'reports',     label: t('dashboard.action.reports'),     icon: (c: string) => <Icon name="BarChart3" size={24} color={c} />,  onPress: () => router.push('/reports') },
-    { key: 'split',       label: t('dashboard.action.split'),       icon: (c: string) => <Icon name="Users" size={24} color={c} />,      onPress: () => router.push('/split') },
+    { key: 'accounts',    label: t('dashboard.action.accounts'),    icon: (c: string) => <WalletIcon color={c} size={28} />,              onPress: () => router.push('/accounts') },
+    { key: 'addBudget',   label: t('dashboard.action.addBudget'),   icon: (c: string) => <ChartIcon color={c} size={28} />,               onPress: () => setBudgetSheetOpen(true) },
+    { key: 'addGoal',     label: t('dashboard.action.addGoal'),     icon: (c: string) => <TargetIcon color={c} size={28} />,              onPress: () => setGoalSheetOpen(true) },
+    { key: 'investments', label: t('dashboard.action.investments'), icon: (c: string) => <Icon name="TrendingUp" size={28} color={c} />, onPress: () => router.push('/investments') },
+    { key: 'recurring',   label: t('dashboard.action.recurring'),   icon: (c: string) => <Icon name="RefreshCw" size={28} color={c} />,  onPress: () => router.push('/recurring') },
+    { key: 'reports',     label: t('dashboard.action.reports'),     icon: (c: string) => <Icon name="BarChart3" size={28} color={c} />,  onPress: () => router.push('/reports') },
+    { key: 'split',       label: t('dashboard.action.split'),       icon: (c: string) => <Icon name="Users" size={28} color={c} />,      onPress: () => router.push('/split') },
   ];
 
   return (
@@ -585,6 +576,15 @@ export default function DashboardScreen() {
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 20, zIndex: 10 }}
         pointerEvents="none"
       />
+      <TouchableOpacity
+        style={[styles.fab, { backgroundColor: colors.tint, bottom: Spacing.tabBarHeight + Spacing.md }]}
+        activeOpacity={0.85}
+        onPress={handleOpenAddTransaction}
+        accessibilityRole="button"
+        accessibilityLabel={t('dashboard.action.add')}
+      >
+        <PlusIcon color={colors.tintForeground} size={26} />
+      </TouchableOpacity>
       </View>
 
       <NotificationsSheet
@@ -1009,6 +1009,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fab: {
+    position: 'absolute',
+    right: Spacing.screenHorizontal,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
   section: {
     paddingHorizontal: Spacing.screenHorizontal,
     marginTop: Spacing.sm,
@@ -1065,8 +1079,8 @@ const styles = StyleSheet.create({
     width: 76,
   },
   quickActionIcon: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     borderRadius: Spacing.radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
