@@ -133,6 +133,9 @@ function TxRow({
     tx.type === 'income' ? colors.income :
     tx.type === 'transfer' ? colors.savings :
     colors.expense;
+  const catColor = categories.find(c => c.name === tx.category)?.color;
+  const iconColor = tx.type === 'income' ? colors.income : tx.type === 'transfer' ? colors.savings : catColor ?? colors.labelSecondary;
+  const iconBg = tx.type === 'income' ? `${colors.income}18` : tx.type === 'transfer' ? `${colors.savings}18` : catColor ? `${catColor}20` : colors.fillTertiary;
 
   return (
     <View>
@@ -141,10 +144,8 @@ function TxRow({
         activeOpacity={0.6}
         onPress={onPress}
       >
-        <View style={[styles.txIcon, {
-          backgroundColor: tx.type === 'income' ? `${colors.income}18` : tx.type === 'transfer' ? `${colors.savings}18` : colors.fillTertiary,
-        }]}>
-          <Icon name={iconName} size={19} color={tx.type === 'income' ? colors.income : tx.type === 'transfer' ? colors.savings : colors.labelSecondary} />
+        <View style={[styles.txIcon, { backgroundColor: iconBg }]}>
+          <Icon name={iconName} size={19} color={iconColor} />
         </View>
         <View style={styles.txMiddle}>
           <Text variant="callout" style={{ fontWeight: '500' }}>{tx.description}</Text>

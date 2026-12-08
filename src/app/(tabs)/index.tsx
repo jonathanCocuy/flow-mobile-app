@@ -801,8 +801,9 @@ function TransactionRow({
   const displayAmount = tx.amount * (tx.exchange_rate ?? 1);
   const isIncome = tx.type === 'income';
   const isTransfer = tx.type === 'transfer';
-  const iconBg = isIncome ? `${colors.income}18` : isTransfer ? `${colors.savings}18` : colors.fillTertiary;
-  const iconColor = isIncome ? colors.income : isTransfer ? colors.savings : colors.labelSecondary;
+  const catColor = categories.find(c => c.name === tx.category)?.color;
+  const iconColor = isIncome ? colors.income : isTransfer ? colors.savings : catColor ?? colors.labelSecondary;
+  const iconBg = isIncome ? `${colors.income}18` : isTransfer ? `${colors.savings}18` : catColor ? `${catColor}20` : colors.fillTertiary;
 
   return (
     <>
