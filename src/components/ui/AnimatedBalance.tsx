@@ -73,8 +73,8 @@ export function AnimatedBalance({
     }
 
     const rollOut = changedIdx.flatMap((i, order) => [
-      Animated.timing(charsRef.current[i].opacity, { toValue: 0, duration: 140, delay: order * 18, useNativeDriver: true }),
-      Animated.timing(charsRef.current[i].translateY, { toValue: -8, duration: 140, delay: order * 18, useNativeDriver: true }),
+      Animated.timing(charsRef.current[i].opacity, { toValue: 0, duration: 140, delay: order * 18, useNativeDriver: false }),
+      Animated.timing(charsRef.current[i].translateY, { toValue: -8, duration: 140, delay: order * 18, useNativeDriver: false }),
     ]);
 
     Animated.parallel(rollOut).start(() => {
@@ -84,8 +84,8 @@ export function AnimatedBalance({
         charsRef.current[i].opacity.setValue(0);
       });
       const rollIn = changedIdx.flatMap((i, order) => [
-        Animated.timing(charsRef.current[i].opacity, { toValue: 1, duration: 160, delay: order * 18, useNativeDriver: true }),
-        Animated.timing(charsRef.current[i].translateY, { toValue: 0, duration: 160, delay: order * 18, useNativeDriver: true }),
+        Animated.timing(charsRef.current[i].opacity, { toValue: 1, duration: 160, delay: order * 18, useNativeDriver: false }),
+        Animated.timing(charsRef.current[i].translateY, { toValue: 0, duration: 160, delay: order * 18, useNativeDriver: false }),
       ]);
       Animated.parallel(rollIn).start();
     });
