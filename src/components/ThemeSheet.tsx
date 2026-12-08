@@ -1,16 +1,17 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
-  Animated, PanResponder, Dimensions, Platform, useColorScheme,
+  Platform, useColorScheme,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { ThemePreference, useThemePreference } from '@/context/ThemeContext';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 
 type Option = {
   value: ThemePreference;
@@ -35,32 +36,7 @@ export function ThemeSheet({ visible, onClose }: Props) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { preference, setPreference } = useThemePreference();
-
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
-
-  React.useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
-
-  function dismissSheet() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
+  const { panGesture, animatedSheetStyle, dismiss: dismissSheet } = useDragToDismissSheet(visible, onClose);
 
   const handleSelect = async (value: ThemePreference) => {
     await setPreference(value);
@@ -69,12 +45,13 @@ export function ThemeSheet({ visible, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismissSheet}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         <TouchableWithoutFeedback onPress={dismissSheet}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+        <GestureDetector gesture={panGesture}>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
           {/* Handle */}
           <View style={styles.handleZone}>
             <View style={[styles.handle, { backgroundColor: colors.fillPrimary }]} />
@@ -129,7 +106,8 @@ export function ThemeSheet({ visible, onClose }: Props) {
             })}
           </View>
         </Animated.View>
-      </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

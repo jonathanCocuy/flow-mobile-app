@@ -1,8 +1,10 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
-  Animated, PanResponder, Dimensions, Platform, useColorScheme, AppState,
+  Platform, useColorScheme, AppState,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Linking from 'expo-linking';
 import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { Icon } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 
 type PermStatus = 'granted' | 'limited' | 'denied' | 'undetermined';
 
@@ -85,7 +86,7 @@ export function PermissionsSheet({ visible, onClose }: Props) {
   const [photosStatus, setPhotosStatus] = useState<PermStatus>('undetermined');
   const [cameraStatus, setCameraStatus] = useState<PermStatus>('undetermined');
 
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
+  const { panGesture, animatedSheetStyle, dismiss: dismissSheet } = useDragToDismissSheet(visible, onClose);
 
   const refreshPermissions = useCallback(async () => {
     const [photos, camera] = await Promise.all([
@@ -97,13 +98,9 @@ export function PermissionsSheet({ visible, onClose }: Props) {
   }, []);
 
   useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      refreshPermissions();
-    }
-  }, [visible, translateY, refreshPermissions]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional refresh on open
+    if (visible) refreshPermissions();
+  }, [visible, refreshPermissions]);
 
   // Refresh when user comes back from Settings
   useEffect(() => {
@@ -113,23 +110,6 @@ export function PermissionsSheet({ visible, onClose }: Props) {
     });
     return () => sub.remove();
   }, [visible, refreshPermissions]);
-
-  function dismissSheet() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
 
   const requestPhotos = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -145,12 +125,13 @@ export function PermissionsSheet({ visible, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismissSheet}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         <TouchableWithoutFeedback onPress={dismissSheet}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+        <GestureDetector gesture={panGesture}>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
           {/* Handle */}
           <View style={styles.handleZone}>
             <View style={[styles.handle, { backgroundColor: colors.fillPrimary }]} />
@@ -216,7 +197,8 @@ export function PermissionsSheet({ visible, onClose }: Props) {
             </View>
           </View>
         </Animated.View>
-      </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

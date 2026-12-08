@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
-  Animated, PanResponder, Platform, TextInput, ActivityIndicator,
-  Dimensions, ScrollView, useColorScheme,
+  Platform, TextInput, ActivityIndicator, ScrollView, useColorScheme,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SvgXml } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
@@ -11,8 +12,7 @@ import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import { Icon } from '@/components/ui/Icon';
 import { supabase } from '@/lib/supabase';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 
 type Step = 'idle' | 'enrolling' | 'verifying' | 'disabling' | 'success';
 
@@ -25,7 +25,7 @@ export function MfaSheet({ visible, onClose }: Props) {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
 
   const [step, setStep] = useState<Step>('idle');
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -43,24 +43,7 @@ export function MfaSheet({ visible, onClose }: Props) {
   }
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => { if (visible) { setStep('idle'); setError(''); setCode(''); setQrSvg(null); setSecret(''); translateY.setValue(SCREEN_HEIGHT); Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start(); checkMfaStatus(); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function dismiss() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
+  React.useEffect(() => { if (visible) { setStep('idle'); setError(''); setCode(''); setQrSvg(null); setSecret(''); checkMfaStatus(); } }, [visible]);
 
   async function handleEnable() {
     setLoading(true);
@@ -277,22 +260,24 @@ export function MfaSheet({ visible, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
-          <View style={styles.handleZone}>
-            <View style={[styles.handle, { backgroundColor: colors.separator }]} />
-          </View>
-          <TouchableOpacity onPress={dismiss} hitSlop={12} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
-            <Icon name="X" size={20} color={colors.labelSecondary} />
-          </TouchableOpacity>
-          <View style={styles.body}>
-            {renderContent()}
-          </View>
-        </Animated.View>
-      </View>
+        <GestureDetector gesture={panGesture}>
+          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
+            <View style={styles.handleZone}>
+              <View style={[styles.handle, { backgroundColor: colors.separator }]} />
+            </View>
+            <TouchableOpacity onPress={dismiss} hitSlop={12} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+              <Icon name="X" size={20} color={colors.labelSecondary} />
+            </TouchableOpacity>
+            <View style={styles.body}>
+              {renderContent()}
+            </View>
+          </Animated.View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

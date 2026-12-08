@@ -1,9 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
-  Animated, PanResponder, Platform, ActivityIndicator, Dimensions,
+  Platform, ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useColorScheme } from 'react-native';
@@ -15,8 +18,6 @@ import { Icon } from '@/components/ui/Icon';
 import { supabase } from '@/lib/supabase';
 import { useCurrency } from '@/context/CurrencyContext';
 import { formatCurrencyWhole } from '@/constants/currencies';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 type ParsedRow = {
   date: string;
@@ -77,31 +78,14 @@ export function ImportSheet({ visible, onClose, onImported }: Props) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { currency } = useCurrency();
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
 
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [status, setStatus] = useState<'idle' | 'preview' | 'importing' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => { if (visible) { setStatus('idle'); setRows([]); setMessage(''); translateY.setValue(SCREEN_HEIGHT); Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start(); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function dismiss() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
+  React.useEffect(() => { if (visible) { setStatus('idle'); setRows([]); setMessage(''); } }, [visible]);
 
   async function handlePickFile() {
     setMessage('');
@@ -264,11 +248,12 @@ export function ImportSheet({ visible, onClose, onImported }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+        <GestureDetector gesture={panGesture}>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
           <View style={styles.handleZone}>
             <View style={[styles.handle, { backgroundColor: colors.separator }]} />
           </View>
@@ -279,7 +264,8 @@ export function ImportSheet({ visible, onClose, onImported }: Props) {
             {renderContent()}
           </View>
         </Animated.View>
-      </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

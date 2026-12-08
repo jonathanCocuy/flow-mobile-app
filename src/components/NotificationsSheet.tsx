@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Modal,
   View,
@@ -8,10 +8,11 @@ import {
   TouchableWithoutFeedback,
   useColorScheme,
   Dimensions,
-  Animated,
-  PanResponder,
   Platform,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { Text } from '@/components/ui/Text';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
@@ -68,40 +69,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
-
-  useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
-
-  function dismissSheet() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(() => {
-      onClose();
-    });
-  }
-
-  // eslint-disable-next-line react-hooks/refs
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponderCapture: (_, { dy }) => scrollY.current === 0 && dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(() => {
-          onClose();
-        });
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
-
-  // Held in a ref so `load` stays stable even when the parent passes an inline
-  // callback — otherwise the open effect would re-run on every parent render.
-  const scrollY = useRef(0);
+  const { panGesture, animatedSheetStyle, dismiss: dismissSheet } = useDragToDismissSheet(visible, onClose);
 
   const onChangedRef = useRef(onChanged);
   useEffect(() => { onChangedRef.current = onChanged; }, [onChanged]);
@@ -235,29 +203,31 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismissSheet}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         <TouchableWithoutFeedback onPress={dismissSheet}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
-          <View style={styles.handleZone}>
-            <View style={[styles.handle, { backgroundColor: colors.separator }]} />
-          </View>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary }, animatedSheetStyle]}>
+          <GestureDetector gesture={panGesture}>
+            <View>
+              <View style={styles.handleZone}>
+                <View style={[styles.handle, { backgroundColor: colors.separator }]} />
+              </View>
 
-          <View style={styles.header}>
-            <Text variant="headline">{t('notifications.title')}</Text>
-            <TouchableOpacity onPress={dismissSheet} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text variant="body" color={colors.tint}>{t('transactions.add.cancel')}</Text>
-            </TouchableOpacity>
-          </View>
+              <View style={styles.header}>
+                <Text variant="headline">{t('notifications.title')}</Text>
+                <TouchableOpacity onPress={dismissSheet} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Text variant="body" color={colors.tint}>{t('transactions.add.cancel')}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </GestureDetector>
 
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
-            onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
-            scrollEventThrottle={16}
           >
             {!!error && (
               <Text variant="caption1" color={colors.expense} align="center" style={{ marginBottom: Spacing.sm }}>
@@ -392,7 +362,7 @@ export function NotificationsSheet({ visible, onClose, onChanged }: Notification
             )}
           </ScrollView>
         </Animated.View>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

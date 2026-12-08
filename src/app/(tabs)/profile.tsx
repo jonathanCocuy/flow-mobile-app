@@ -1,9 +1,12 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   ScrollView, View, StyleSheet, TouchableOpacity, useColorScheme,
-  Modal, Animated, PanResponder, Dimensions, TouchableWithoutFeedback,
+  Modal, TouchableWithoutFeedback,
   Platform, TextInput, Pressable, Image, ActivityIndicator,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -35,8 +38,6 @@ import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { SUPPORTED_LANGUAGES, changeLanguage, type LanguageCode } from '@/i18n';
 import i18n from '@/i18n';
 import { Skeleton } from '@/components/ui/Skeleton';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 /** Matches the avatars bucket's own file_size_limit, so we fail before uploading. */
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -88,42 +89,20 @@ function LanguageSheet({ visible, current, onClose }: {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { t } = useTranslation();
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
-
-  React.useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
-
-  function dismiss() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 0,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
-      <View style={sheetStyles.root}>
+      <GestureHandlerRootView style={sheetStyles.root}>
         <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
-        <Animated.View style={[sheetStyles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]}>
-          <View style={sheetStyles.handleZone} {...panResponder.panHandlers}>
-            <View style={[sheetStyles.handle, { backgroundColor: colors.separator }]} />
-          </View>
+        <Animated.View style={[sheetStyles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
+          <GestureDetector gesture={panGesture}>
+            <View style={sheetStyles.handleZone}>
+              <View style={[sheetStyles.handle, { backgroundColor: colors.separator }]} />
+            </View>
+          </GestureDetector>
           <View style={sheetStyles.header}>
             <Text variant="headline">{t('lang.select')}</Text>
             <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
@@ -159,7 +138,7 @@ function LanguageSheet({ visible, current, onClose }: {
             })}
           </View>
         </Animated.View>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

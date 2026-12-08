@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Modal,
@@ -7,10 +7,10 @@ import {
   TouchableOpacity,
   useColorScheme,
   Platform,
-  Animated,
-  PanResponder,
-  Dimensions,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Colors } from '@/constants/Colors';
@@ -42,8 +42,6 @@ function fmtCOP(n: number): string {
   return formatCurrency(Math.abs(n), 'COP');
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
 export function SettlementSheet({ visible, onClose, groupId, balances, accounts, onSettled }: SettlementSheetProps) {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
@@ -51,24 +49,7 @@ export function SettlementSheet({ visible, onClose, groupId, balances, accounts,
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [settling, setSettling] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
-
-  function dismiss() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  }), [translateY, onClose]);
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
 
   const me = balances.find(b => b.is_me);
 
@@ -91,13 +72,6 @@ export function SettlementSheet({ visible, onClose, groupId, balances, accounts,
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useEffect(() => { if (!visible) { setError(''); setSettling(null); } }, [visible]);
-
-  React.useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
 
   const handleSettle = useCallback(async (
     memberId: string,
@@ -139,8 +113,10 @@ export function SettlementSheet({ visible, onClose, groupId, balances, accounts,
 
   return (
     <Modal visible={visible} animationType="none" transparent statusBarTranslucent onRequestClose={dismiss}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} />
-      <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+      <GestureDetector gesture={panGesture}>
+      <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
         <View style={[styles.handle, { backgroundColor: colors.fillPrimary }]} />
 
         <View style={styles.headerRow}>
@@ -278,6 +254,8 @@ export function SettlementSheet({ visible, onClose, groupId, balances, accounts,
           <View style={{ height: Spacing.xl }} />
         </ScrollView>
       </Animated.View>
+      </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

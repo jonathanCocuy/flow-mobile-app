@@ -1,10 +1,13 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
-  Keyboard, Platform, ScrollView, Animated, PanResponder,
+  Keyboard, Platform, ScrollView, Animated as RNAnimated,
   Dimensions, useColorScheme, ActivityIndicator,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useKeyboardShift } from '@/hooks/useKeyboardShift';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Input } from '@/components/ui/Input';
@@ -37,15 +40,7 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
   const [success, setSuccess] = useState(false);
   const [recoverySent, setRecoverySent] = useState(false);
 
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
   const { shift: kbShift, onFocus: onKbFocus } = useKeyboardShift(visible);
-
-  useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
 
   function resetState() {
     setMode('known');
@@ -58,29 +53,15 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
     setLoading(false);
   }
 
+  const { panGesture, animatedSheetStyle, dismiss: triggerDismiss } = useDragToDismissSheet(visible, () => {
+    resetState();
+    onClose();
+  });
+
   function dismissSheet() {
     Keyboard.dismiss();
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(() => {
-      resetState();
-      onClose();
-    });
+    triggerDismiss();
   }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(() => {
-          resetState();
-          onClose();
-        });
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
 
   const handleChangePassword = async () => {
     setError(null);
@@ -133,12 +114,14 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismissSheet}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         <TouchableWithoutFeedback onPress={dismissSheet}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
 
-          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]} {...panResponder.panHandlers}>
+        <GestureDetector gesture={panGesture}>
+          <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
+          <RNAnimated.View style={{ transform: [{ translateY: RNAnimated.multiply(kbShift, -1) }] }}>
             {/* Handle */}
             <View style={styles.handleZone}>
               <View style={[styles.handle, { backgroundColor: colors.fillPrimary }]} />
@@ -306,8 +289,10 @@ export function ChangePasswordSheet({ visible, userEmail, onClose }: Props) {
                 </>
               )}
             </ScrollView>
+          </RNAnimated.View>
           </Animated.View>
-      </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

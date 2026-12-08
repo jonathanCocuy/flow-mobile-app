@@ -13,6 +13,9 @@ import {
   PanResponder,
   Alert,
 } from 'react-native';
+import ReAnimated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -275,31 +278,7 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const translateY = useMemo(() => new Animated.Value(600), []);
-
-  React.useEffect(() => {
-    if (visible) {
-      translateY.setValue(600);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
-    }
-  }, [visible, translateY]);
-
-  function dismiss() {
-    Animated.timing(translateY, { toValue: 600, duration: 280, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, g) => g.dy > 5,
-    onPanResponderMove: (_, g) => { if (g.dy > 0) translateY.setValue(g.dy); },
-    onPanResponderRelease: (_, g) => {
-      if (g.dy > 100 || g.vy > 0.8) {
-        Animated.timing(translateY, { toValue: 600, duration: 280, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
   const [name, setName] = useState('');
   const [groupColor, setGroupColor] = useState(GROUP_COLORS[0]);
   const [groupIcon, setGroupIcon] = useState<import('@/components/ui/Icon').IconName>('Users');
@@ -479,10 +458,13 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
 
   return (
     <Modal visible={visible} animationType="none" transparent statusBarTranslucent>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} />
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]}>
-          <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} {...panResponder.panHandlers} />
+        <ReAnimated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
+          <GestureDetector gesture={panGesture}>
+            <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} />
+          </GestureDetector>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md }}>
             <Text variant="title3" style={{ fontWeight: '700' }}>
               {editing ? t('split.editGroup') : t('split.addGroup')}
@@ -655,8 +637,9 @@ function GroupSheet({ visible, editing, onClose, onSaved, userId, userEmail }: G
               {saving ? '...' : editing ? t('split.group.update') : t('split.group.save')}
             </Text>
           </TouchableOpacity>
-        </Animated.View>
+        </ReAnimated.View>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

@@ -12,8 +12,10 @@ import {
   Animated,
   PanResponder,
   Alert,
-  Dimensions,
 } from 'react-native';
+import ReAnimated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -226,8 +228,6 @@ function DetailSkeleton() {
 
 // ── ExpenseSheet ──────────────────────────────────────────────────────────────
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
 interface ExpenseSheetProps {
   visible: boolean;
   editing: SharedExpense | null;
@@ -255,24 +255,7 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
-
-  function dismiss() {
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-  }
-
-  const panResponder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(onClose);
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  }), [translateY, onClose]);
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
 
   const reset = useCallback(() => {
     if (editing) {
@@ -298,13 +281,6 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useEffect(() => { if (visible) reset(); }, [visible, reset]);
-
-  React.useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
 
   const patch = (key: keyof ExpenseForm, val: string) => setForm(prev => ({ ...prev, [key]: val }));
 
@@ -347,9 +323,11 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
 
   return (
     <Modal visible={visible} animationType="none" transparent statusBarTranslucent onRequestClose={dismiss}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} />
-        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped, transform: [{ translateY }] }]} {...panResponder.panHandlers}>
+        <GestureDetector gesture={panGesture}>
+        <ReAnimated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
           <View style={[styles.sheetHandle, { backgroundColor: colors.fillPrimary }]} />
           <View style={styles.expenseSheetHeader}>
             <Text variant="title3" style={{ fontWeight: '700' }}>
@@ -483,8 +461,10 @@ function ExpenseSheet({ visible, editing, groupId, members, onClose, onSaved }: 
               {saving ? '...' : editing ? t('split.expense.update') : t('split.expense.save')}
             </Text>
           </TouchableOpacity>
-        </Animated.View>
+        </ReAnimated.View>
+        </GestureDetector>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

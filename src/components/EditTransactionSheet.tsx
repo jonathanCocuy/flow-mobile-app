@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Modal,
   View,
@@ -12,9 +12,11 @@ import {
   Dimensions,
   ActivityIndicator,
   TextInput,
-  Animated,
-  PanResponder,
+  Animated as RNAnimated,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { useKeyboardShift } from '@/hooks/useKeyboardShift';
 import Svg, { Path, Polyline } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
@@ -133,38 +135,13 @@ export function EditTransactionSheet({
     setShowDeleteConfirm(false);
   }, [transaction, categories]);
 
-  const translateY = useMemo(() => new Animated.Value(SCREEN_HEIGHT), []);
   const { shift: kbShift, onFocus: onKbFocus } = useKeyboardShift(visible);
-
-  useEffect(() => {
-    if (visible) {
-      translateY.setValue(SCREEN_HEIGHT);
-      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, bounciness: 2, speed: 18 }).start();
-    }
-  }, [visible, translateY]);
+  const { panGesture, animatedSheetStyle, dismiss: triggerDismiss } = useDragToDismissSheet(visible, onClose);
 
   function dismissSheet() {
     Keyboard.dismiss();
-    Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(() => {
-      onClose();
-    });
+    triggerDismiss();
   }
-
-  // PanResponder created each render (acceptable — component renders rarely)
-  const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, { dy }) => dy > 5,
-    onPanResponderMove: (_, { dy }) => { if (dy > 0) translateY.setValue(dy); },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      if (dy > 100 || vy > 0.8) {
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 220, useNativeDriver: true }).start(() => {
-          onClose();
-        });
-      } else {
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
-      }
-    },
-  });
 
   async function handleSave() {
     if (!transaction) return;
@@ -243,12 +220,14 @@ export function EditTransactionSheet({
   return (
     <>
       <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismissSheet}>
-        <View style={styles.root}>
+        <GestureHandlerRootView style={styles.root}>
           <TouchableWithoutFeedback onPress={dismissSheet}>
             <View style={StyleSheet.absoluteFill} />
           </TouchableWithoutFeedback>
 
-            <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary, transform: [{ translateY: Animated.subtract(translateY, kbShift) }] }]} {...panResponder.panHandlers}>
+          <GestureDetector gesture={panGesture}>
+            <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary }, animatedSheetStyle]}>
+            <RNAnimated.View style={{ transform: [{ translateY: RNAnimated.multiply(kbShift, -1) }] }}>
               <View style={styles.handleZone}>
                 <View style={[styles.handle, { backgroundColor: colors.separator }]} />
               </View>
@@ -511,8 +490,10 @@ export function EditTransactionSheet({
                   }
                 </TouchableOpacity>
               </ScrollView>
+            </RNAnimated.View>
             </Animated.View>
-        </View>
+          </GestureDetector>
+        </GestureHandlerRootView>
       </Modal>
 
       <IconPicker
