@@ -111,8 +111,8 @@ export function AddAccountSheet({ visible, onClose, onSuccess }: Props) {
 
       reset();
       onSuccess();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error saving account');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }

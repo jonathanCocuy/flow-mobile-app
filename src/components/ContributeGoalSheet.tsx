@@ -133,8 +133,8 @@ export function ContributeGoalSheet({ visible, goal, accounts, onClose, onSucces
 
       reset();
       onSuccess();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error saving');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }

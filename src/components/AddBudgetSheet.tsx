@@ -140,8 +140,8 @@ export function AddBudgetSheet({ visible, onClose, onSuccess, onDelete, categori
 
       reset();
       onSuccess();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error saving budget');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }

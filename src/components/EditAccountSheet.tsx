@@ -124,8 +124,8 @@ export function EditAccountSheet({ visible, account, onClose, onSuccess }: Props
         .eq('id', account.id);
       if (dbError) throw dbError;
       onSuccess();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error saving account');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }

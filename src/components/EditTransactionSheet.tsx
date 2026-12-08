@@ -220,8 +220,8 @@ export function EditTransactionSheet({
       setShowDeleteConfirm(false);
       setDeleting(false);
       onSuccess();
-    } catch (e) {
-      setServerError(e instanceof Error ? e.message : 'Unknown error');
+    } catch {
+      setServerError(t('common.error.generic'));
       setDeleting(false);
       setShowDeleteConfirm(false);
     }

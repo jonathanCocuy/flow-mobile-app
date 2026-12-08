@@ -167,8 +167,8 @@ export function AddGoalSheet({ visible, onClose, onSuccess, onDelete, initialGoa
 
       reset();
       onSuccess();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error saving goal');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }

@@ -167,8 +167,8 @@ export function CategoryModal({ visible, category, onClose, onSuccess }: Props) 
       }
 
       onSuccess();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error saving category');
+    } catch {
+      setError(t('common.error.generic'));
     } finally {
       setSaving(false);
     }
