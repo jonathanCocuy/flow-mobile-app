@@ -419,7 +419,12 @@ export default function DashboardScreen() {
                 <View style={[styles.quickActionIcon, { backgroundColor: colors.fillPrimary }]}>
                   {action.icon(colors.tint)}
                 </View>
-                <Text variant="caption1" color={colors.labelSecondary} style={styles.quickActionLabel}>
+                <Text
+                  variant="caption2"
+                  color={colors.labelSecondary}
+                  style={styles.quickActionLabel}
+                  numberOfLines={2}
+                >
                   {action.label}
                 </Text>
               </TouchableOpacity>
@@ -1057,7 +1062,7 @@ const styles = StyleSheet.create({
   quickAction: {
     alignItems: 'center',
     gap: Spacing.xs,
-    width: 64,
+    width: 76,
   },
   quickActionIcon: {
     width: 56,
@@ -1066,7 +1071,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickActionLabel: { marginTop: 2 },
+  quickActionLabel: { marginTop: 2, textAlign: 'center' },
   loadingRow: {
     paddingVertical: Spacing.xl,
     alignItems: 'center',
