@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   ScrollView, View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
@@ -69,19 +69,35 @@ const BAR_W = 14;
 const BAR_GAP = 4;
 const CHART_TOTAL_W = BAR_GROUP_W * 12;
 
-function InteractiveBarChart({ data, incomeColor, expenseColor, labelColor, selected, onSelect }: {
+function InteractiveBarChart({ data, incomeColor, expenseColor, labelColor, selected, onSelect, currentMonthIndex }: {
   data: MonthData[];
   incomeColor: string;
   expenseColor: string;
   labelColor: string;
   selected: number | null;
   onSelect: (i: number | null) => void;
+  currentMonthIndex: number | null;
 }) {
   const max = Math.max(...data.flatMap(d => [d.income, d.expenses]), 1);
   const barStart = (BAR_GROUP_W - BAR_W * 2 - BAR_GAP) / 2;
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const [viewportW, setViewportW] = useState(0);
+
+  useEffect(() => {
+    if (currentMonthIndex == null || viewportW === 0) return;
+    const centerX = currentMonthIndex * BAR_GROUP_W + BAR_GROUP_W / 2;
+    const x = Math.min(Math.max(0, centerX - viewportW / 2), Math.max(0, CHART_TOTAL_W - viewportW));
+    scrollRef.current?.scrollTo({ x, animated: false });
+  }, [currentMonthIndex, viewportW]);
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled>
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      nestedScrollEnabled
+      onLayout={e => setViewportW(e.nativeEvent.layout.width)}
+    >
       <Svg width={CHART_TOTAL_W} height={CHART_H + 32}>
         {data.map((d, i) => {
           const gx = i * BAR_GROUP_W;
@@ -453,6 +469,7 @@ export default function ReportsScreen() {
                     labelColor={colors.labelSecondary}
                     selected={selectedMonth}
                     onSelect={setSelectedMonth}
+                    currentMonthIndex={year === new Date().getFullYear() ? new Date().getMonth() : null}
                   />
                 </View>
 
