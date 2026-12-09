@@ -71,6 +71,7 @@
         }
       }],
       "./plugins/withTranslucentActivity",
+      "./plugins/withOpaqueColdStartWindow",
       "./plugins/withAgp9Workarounds"
     ],
     "experiments": {
