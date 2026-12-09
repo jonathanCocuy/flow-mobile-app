@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
-  Platform, ActivityIndicator,
+  Platform, ActivityIndicator, ScrollView, Dimensions,
 } from 'react-native';
-import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
-import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeInDown, FadeOutUp, useSharedValue } from 'react-native-reanimated';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DatePickerField } from '@/components/ui/DatePickerField';
+import { SlideReveal } from '@/components/ui/SlideReveal';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -39,7 +41,36 @@ function escapeHtml(value: string | number | null | undefined): string {
     .replace(/>/g, '&gt;');
 }
 
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
 type ExportFormat = 'csv' | 'pdf';
+type RangeMode = 'all' | 'thisMonth' | 'lastMonth' | 'custom';
+
+function toLocalISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getRangeDates(mode: RangeMode, customFrom: Date, customTo: Date): { from: string | null; to: string | null } {
+  const now = new Date();
+  if (mode === 'all') return { from: null, to: null };
+  if (mode === 'thisMonth') {
+    return {
+      from: toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1)),
+      to: toLocalISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+    };
+  }
+  if (mode === 'lastMonth') {
+    return {
+      from: toLocalISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
+      to: toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 0)),
+    };
+  }
+  const [from, to] = customFrom <= customTo ? [customFrom, customTo] : [customTo, customFrom];
+  return { from: toLocalISODate(from), to: toLocalISODate(to) };
+}
 
 interface ExportedFile {
   filename: string;
@@ -57,7 +88,7 @@ interface ExportRow {
   accountName: string;
 }
 
-function buildPdfHtml(rows: ExportRow[]): string {
+function buildPdfHtml(rows: ExportRow[], periodLabel: string): string {
   const tableRows = rows.map(r => `
     <tr>
       <td>${escapeHtml(r.date)}</td>
@@ -86,7 +117,7 @@ function buildPdfHtml(rows: ExportRow[]): string {
       </head>
       <body>
         <h1>FlowX</h1>
-        <p class="subtitle">${escapeHtml(new Date().toLocaleDateString())} · ${rows.length} transactions</p>
+        <p class="subtitle">${escapeHtml(periodLabel)} · ${rows.length} transactions</p>
         <table>
           <thead>
             <tr><th>Date</th><th>Description</th><th>Category</th><th>Account</th><th class="amount">Amount</th></tr>
@@ -101,7 +132,12 @@ export function ExportSheet({ visible, onClose }: Props) {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
+  const scrollY = useSharedValue(0);
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose, scrollY);
+  // Lets the body's native scroll run alongside the dismiss drag instead of
+  // losing the touch to it — see useDragToDismissSheet's scrollY param.
+  const nativeScrollGesture = Gesture.Native();
+  panGesture.simultaneousWithExternalGesture(nativeScrollGesture);
   const insets = useSafeAreaInsets();
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
@@ -109,6 +145,16 @@ export function ExportSheet({ visible, onClose }: Props) {
   const [activeFormat, setActiveFormat] = useState<ExportFormat | null>(null);
   const [exportedFile, setExportedFile] = useState<ExportedFile | null>(null);
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [rangeMode, setRangeMode] = useState<RangeMode>('all');
+  const [customFrom, setCustomFrom] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [customTo, setCustomTo] = useState(() => new Date());
+
+  const RANGE_OPTIONS: { key: RangeMode; label: string }[] = [
+    { key: 'all', label: t('export.range.all') },
+    { key: 'thisMonth', label: t('export.range.thisMonth') },
+    { key: 'lastMonth', label: t('export.range.lastMonth') },
+    { key: 'custom', label: t('export.range.custom') },
+  ];
 
   function dismissToast() {
     if (toastTimeout.current) clearTimeout(toastTimeout.current);
@@ -143,11 +189,15 @@ export function ExportSheet({ visible, onClose }: Props) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      const { data, error } = await supabase
+      const { from, to } = getRangeDates(rangeMode, customFrom, customTo);
+
+      let query = supabase
         .from('transactions')
         .select('date, description, category, amount, type, accounts!transactions_account_id_fkey(name)')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false });
+        .eq('user_id', user.id);
+      if (from) query = query.gte('date', from);
+      if (to) query = query.lte('date', to);
+      const { data, error } = await query.order('date', { ascending: false });
 
       if (error) throw error;
       if (!data || data.length === 0) {
@@ -165,8 +215,15 @@ export function ExportSheet({ visible, onClose }: Props) {
         accountName: (tx.accounts as { name?: string } | null)?.name ?? '',
       }));
 
-      const dateStamp = new Date().toISOString().slice(0, 10);
-      const filename = `flowx-transactions-${dateStamp}.${format}`;
+      const rangeTag = !from || !to ? 'all' : from === to ? from : `${from}_${to}`;
+      const filename = `flowx-transactions-${rangeTag}.${format}`;
+      const periodLabel = rangeMode === 'all'
+        ? t('export.range.all')
+        : rangeMode === 'thisMonth'
+          ? t('export.range.thisMonth')
+          : rangeMode === 'lastMonth'
+            ? t('export.range.lastMonth')
+            : `${from} – ${to}`;
       let path: string;
       let mimeType: string;
       let uti: string;
@@ -189,7 +246,7 @@ export function ExportSheet({ visible, onClose }: Props) {
 
         await FileSystem.writeAsStringAsync(path, csv, { encoding: FileSystem.EncodingType.UTF8 });
       } else {
-        const html = buildPdfHtml(rows);
+        const html = buildPdfHtml(rows, periodLabel);
         const { uri } = await Print.printToFileAsync({ html, base64: false });
         path = uri;
         mimeType = 'application/pdf';
@@ -250,7 +307,17 @@ export function ExportSheet({ visible, onClose }: Props) {
           <TouchableOpacity onPress={dismiss} hitSlop={12} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
             <Icon name="X" size={20} color={colors.labelSecondary} />
           </TouchableOpacity>
-          <View style={styles.body}>
+          <GestureDetector gesture={nativeScrollGesture}>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.body}
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+            overScrollMode="never"
+            // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
+            onScroll={e => { scrollY.value = e.nativeEvent.contentOffset.y; }}
+            scrollEventThrottle={16}
+          >
             <View style={inner.iconCircle}>
               <Icon name="Download" size={28} color={colors.tint} />
             </View>
@@ -270,7 +337,43 @@ export function ExportSheet({ visible, onClose }: Props) {
               </Text>
             )}
 
-            <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.xl, width: '100%' }}>
+            <View style={{ width: '100%', marginTop: Spacing.lg }}>
+              <Text variant="footnote" color={colors.labelSecondary} style={{ fontWeight: '600', marginBottom: Spacing.xs }}>
+                {t('export.range.label')}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs }}>
+                {RANGE_OPTIONS.map(opt => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => setRangeMode(opt.key)}
+                    style={[rangeStyles.chip, { backgroundColor: rangeMode === opt.key ? colors.tint : colors.fillPrimary }]}
+                    activeOpacity={0.7}
+                  >
+                    <Text variant="subheadline" color={rangeMode === opt.key ? colors.tintForeground : colors.labelSecondary}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <SlideReveal visible={rangeMode === 'custom'}>
+                <View style={{ marginTop: Spacing.sm, gap: Spacing.xs }}>
+                  <View>
+                    <Text variant="footnote" color={colors.labelSecondary} style={{ marginBottom: 4 }}>
+                      {t('export.range.from')}
+                    </Text>
+                    <DatePickerField value={customFrom} onChange={setCustomFrom} colors={colors} />
+                  </View>
+                  <View>
+                    <Text variant="footnote" color={colors.labelSecondary} style={{ marginBottom: 4 }}>
+                      {t('export.range.to')}
+                    </Text>
+                    <DatePickerField value={customTo} onChange={setCustomTo} colors={colors} />
+                  </View>
+                </View>
+              </SlideReveal>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg, width: '100%' }}>
               <TouchableOpacity
                 style={[inner.btn, { flex: 1, backgroundColor: colors.tint, opacity: status === 'loading' ? 0.6 : 1 }]}
                 onPress={() => handleExport('csv')}
@@ -306,7 +409,8 @@ export function ExportSheet({ visible, onClose }: Props) {
                 )}
               </TouchableOpacity>
             </View>
-          </View>
+          </ScrollView>
+          </GestureDetector>
         </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>
@@ -325,6 +429,9 @@ const styles = StyleSheet.create({
   handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
   handle: { width: 36, height: 4, borderRadius: 2 },
   closeButton: { position: 'absolute', top: 14, right: Spacing.md },
+  // maxHeight lives here (not on `sheet`) so the ScrollView itself knows its
+  // bound and can scroll — a cap on an ancestor alone just clips the overflow.
+  scroll: { flexGrow: 0, maxHeight: SCREEN_HEIGHT * 0.8 },
   body: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md, alignItems: 'center' },
 });
 
@@ -337,6 +444,14 @@ const inner = StyleSheet.create({
   btn: {
     height: 50, borderRadius: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+  },
+});
+
+const rangeStyles = StyleSheet.create({
+  chip: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
 });
 
