@@ -10,6 +10,7 @@ import {
 import Svg, { Path, Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
+import { AnimatedRollingText } from '@/components/ui/AnimatedRollingText';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
 import type { DashboardAccount } from '@/types/finance';
@@ -147,9 +148,13 @@ export function BalanceExpandCard({ frontContent, accounts, cardBg, cardBorder, 
                 <Text variant="subheadline" color={cardText} style={{ flex: 1 }} numberOfLines={1}>
                   {acc.name}
                 </Text>
-                <Text variant="subheadline" color={cardText} style={{ fontWeight: '600' }}>
-                  {balanceVisible ? formatCurrency(acc.balance ?? 0, currency) : '••••'}
-                </Text>
+                <AnimatedRollingText
+                  text={balanceVisible ? formatCurrency(acc.balance ?? 0, currency) : '••••'}
+                  variant="subheadline"
+                  color={cardText}
+                  textStyle={{ fontWeight: '600' }}
+                  align="flex-end"
+                />
               </View>
             ))}
           </Animated.View>

@@ -16,6 +16,9 @@ interface AnimatedBalanceProps {
   downColor: string;
   align?: ViewStyle['justifyContent'];
   containerStyle?: StyleProp<ViewStyle>;
+  masked?: boolean;
+  maskChar?: string;
+  maskLength?: number;
 }
 
 function padToSameLength(a: string, b: string): [string, string] {
@@ -28,6 +31,9 @@ function padToSameLength(a: string, b: string): [string, string] {
  * digits roll out/in (like an odometer) while the whole number briefly
  * flashes income/expense color depending on whether the value went up or
  * down. Falls back to a plain re-render for the very first value.
+ *
+ * `masked` swaps the display for a row of `maskChar` (e.g. a hide-balance
+ * toggle) and rolls the same way, with no color flash.
  */
 export function AnimatedBalance({
   value,
@@ -38,30 +44,27 @@ export function AnimatedBalance({
   downColor,
   align = 'center',
   containerStyle,
+  masked = false,
+  maskChar = '•',
+  maskLength = 6,
 }: AnimatedBalanceProps) {
-  const [display, setDisplay] = useState(() => formatter(value));
+  const targetText = masked ? maskChar.repeat(maskLength) : formatter(value);
+
+  const [display, setDisplay] = useState(targetText);
   const [direction, setDirection] = useState<1 | -1>(1);
   const prevValueRef = useRef(value);
+  const prevTextRef = useRef(targetText);
   const charsRef = useRef<CharAnim[]>([]);
   const colorAnim = useRef(new Animated.Value(0)).current;
   const hasLoadedRef = useRef(false);
 
+  // Color flash only for genuine value changes — masking/unmasking never
+  // flashes green/red, since nothing actually went up or down.
   useEffect(() => {
     const prev = prevValueRef.current;
     if (value === prev) return;
     prevValueRef.current = value;
     setDirection(value > prev ? 1 : -1);
-
-    const [oldStr, newStr] = padToSameLength(formatter(prev), formatter(value));
-    const chars = newStr.split('');
-
-    while (charsRef.current.length < chars.length) {
-      charsRef.current.push({ translateY: new Animated.Value(0), opacity: new Animated.Value(1) });
-    }
-
-    const changedIdx = chars
-      .map((ch, i) => (ch !== oldStr[i] ? i : -1))
-      .filter(i => i >= 0);
 
     // The very first value this component ever receives is the initial load
     // settling in (e.g. 0 -> the real balance), not an actual income/expense
@@ -73,6 +76,26 @@ export function AnimatedBalance({
       ]).start();
     }
     hasLoadedRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- colorAnim is a stable ref
+  }, [value]);
+
+  // Digit roll whenever the rendered text changes — a real amount change or
+  // a mask toggle, so hiding/showing the balance animates the same way.
+  useEffect(() => {
+    const prev = prevTextRef.current;
+    if (targetText === prev) return;
+    prevTextRef.current = targetText;
+
+    const [oldStr, newStr] = padToSameLength(prev, targetText);
+    const chars = newStr.split('');
+
+    while (charsRef.current.length < chars.length) {
+      charsRef.current.push({ translateY: new Animated.Value(0), opacity: new Animated.Value(1) });
+    }
+
+    const changedIdx = chars
+      .map((ch, i) => (ch !== oldStr[i] ? i : -1))
+      .filter(i => i >= 0);
 
     if (changedIdx.length === 0) {
       setDisplay(newStr);
@@ -96,8 +119,7 @@ export function AnimatedBalance({
       ]);
       Animated.parallel(rollIn).start();
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- colorAnim is a stable ref; formatter is expected to be stable
-  }, [value]);
+  }, [targetText]);
 
   // eslint-disable-next-line react-hooks/refs -- RN Animated.Value is an imperative node meant to be read via interpolate() at render time
   const animatedColor = colorAnim.interpolate({

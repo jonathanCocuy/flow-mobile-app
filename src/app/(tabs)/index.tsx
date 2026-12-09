@@ -37,6 +37,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AnimatedBalance } from '@/components/ui/AnimatedBalance';
+import { AnimatedRollingText } from '@/components/ui/AnimatedRollingText';
 import { RefreshScrollView } from '@/components/ui/RefreshScrollView';
 import type { BudgetWithProgress, DashboardTransaction, UserCategory, SavingsGoal } from '@/types/finance';
 
@@ -330,21 +331,16 @@ export default function DashboardScreen() {
                 </View>
 
                 {/* Balance amount */}
-                {balanceVisible ? (
-                  <AnimatedBalance
-                    value={data.totalBalance}
-                    formatter={formatCurrency}
-                    variant="displayMedium"
-                    color={cardText}
-                    upColor={colors.income}
-                    downColor={colors.expense}
-                    containerStyle={styles.balanceAmount}
-                  />
-                ) : (
-                  <Text variant="displayMedium" color={cardText} align="center" style={styles.balanceAmount}>
-                    $•••••
-                  </Text>
-                )}
+                <AnimatedBalance
+                  value={data.totalBalance}
+                  formatter={formatCurrency}
+                  variant="displayMedium"
+                  color={cardText}
+                  upColor={colors.income}
+                  downColor={colors.expense}
+                  containerStyle={styles.balanceAmount}
+                  masked={!balanceVisible}
+                />
 
                 {/* Net savings badge */}
                 {!loading && balanceVisible && (
@@ -683,7 +679,7 @@ function StatChip({
         {icon}
       </View>
       <Text variant="caption2" color={labelColor}>{label}</Text>
-      <Text variant="footnote" color={valueColor} style={{ fontWeight: '700' }}>{value}</Text>
+      <AnimatedRollingText text={value} variant="footnote" color={valueColor} textStyle={{ fontWeight: '700' }} />
     </View>
   );
 }
