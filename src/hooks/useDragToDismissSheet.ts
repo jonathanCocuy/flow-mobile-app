@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Dimensions } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import { Easing, useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from 'react-native-reanimated';
+import { Easing, SharedValue, useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from 'react-native-reanimated';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SPRING = { damping: 18, stiffness: 170 };
@@ -14,9 +14,16 @@ const DISMISS_VELOCITY = 800;
  * the UI thread (Reanimated + Gesture Handler), so it stays smooth even when
  * the JS thread is busy. Mirrors the old PanResponder threshold (dy>100 or
  * vy>0.8 px/ms, i.e. 800 px/s here since Reanimated reports velocity per second).
+ *
+ * `scrollY`, when the sheet wraps a scrollable list, is that list's live
+ * scroll offset: the drag only moves/dismisses the sheet while it reads <= 0
+ * (scrolled to the top), so the same downward drag scrolls the list instead
+ * everywhere else. Sheets without scrollable content can omit it.
  */
-export function useDragToDismissSheet(visible: boolean, onClose: () => void) {
+export function useDragToDismissSheet(visible: boolean, onClose: () => void, scrollY?: SharedValue<number>) {
   const translateY = useSharedValue(SCREEN_HEIGHT);
+  const fallbackScrollY = useSharedValue(0);
+  const scroll = scrollY ?? fallbackScrollY;
 
   useEffect(() => {
     if (visible) {
@@ -36,10 +43,10 @@ export function useDragToDismissSheet(visible: boolean, onClose: () => void) {
   const panGesture = Gesture.Pan()
     .onUpdate(e => {
       // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
-      if (e.translationY > 0) translateY.value = e.translationY;
+      if (e.translationY > 0 && scroll.value <= 0) translateY.value = e.translationY;
     })
     .onEnd(e => {
-      if (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY) {
+      if (scroll.value <= 0 && (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY)) {
         // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
         translateY.value = withTiming(SCREEN_HEIGHT, { duration: 220 }, finished => {
           if (finished) runOnJS(onClose)();

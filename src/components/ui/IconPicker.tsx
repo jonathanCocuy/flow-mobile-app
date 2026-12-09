@@ -2,8 +2,8 @@ import React from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback, ScrollView, Dimensions, Platform,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useSharedValue } from 'react-native-reanimated';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon, PICKER_ICONS } from '@/components/ui/Icon';
@@ -35,7 +35,12 @@ export function IconPicker({
   title: string;
 }) {
   const { t } = useTranslation();
-  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
+  const scrollY = useSharedValue(0);
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose, scrollY);
+  // Lets the grid's native scroll run alongside the dismiss drag instead of
+  // losing the touch to it — see useDragToDismissSheet's scrollY param.
+  const nativeScrollGesture = Gesture.Native();
+  panGesture.simultaneousWithExternalGesture(nativeScrollGesture);
 
   const handleSelect = (name: string) => {
     onSelect(name);
@@ -59,12 +64,16 @@ export function IconPicker({
               <Icon name="X" size={20} color={colors.labelSecondary} />
             </TouchableOpacity>
           </View>
+          <GestureDetector gesture={nativeScrollGesture}>
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             bounces={false}
             overScrollMode="never"
+            // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
+            onScroll={e => { scrollY.value = e.nativeEvent.contentOffset.y; }}
+            scrollEventThrottle={16}
           >
             <View style={styles.grid}>
               {PICKER_ICONS.map(name => {
@@ -88,6 +97,7 @@ export function IconPicker({
               })}
             </View>
           </ScrollView>
+          </GestureDetector>
         </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>
