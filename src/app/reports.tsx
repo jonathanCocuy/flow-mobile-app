@@ -1,4 +1,6 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, {
+  useState, useCallback, useEffect, useRef, useMemo,
+} from 'react';
 import {
   ScrollView, View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
@@ -62,14 +64,15 @@ interface CategoryStat {
 
 // ── Bar Chart ─────────────────────────────────────────────────────────────────
 
-const MONTH_ABBREVS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const CHART_H = 160;
-const BAR_GROUP_W = 64;
-const BAR_W = 18;
+const BAR_GROUP_W = 72;
+const BAR_W = 22;
 const BAR_GAP = 4;
 const CHART_TOTAL_W = BAR_GROUP_W * 12;
 
-function InteractiveBarChart({ data, incomeColor, expenseColor, labelColor, selected, onSelect, currentMonthIndex }: {
+function InteractiveBarChart({
+  data, incomeColor, expenseColor, labelColor, selected, onSelect, currentMonthIndex, monthAbbrevs,
+}: {
   data: MonthData[];
   incomeColor: string;
   expenseColor: string;
@@ -77,6 +80,7 @@ function InteractiveBarChart({ data, incomeColor, expenseColor, labelColor, sele
   selected: number | null;
   onSelect: (i: number | null) => void;
   currentMonthIndex: number | null;
+  monthAbbrevs: string[];
 }) {
   const max = Math.max(...data.flatMap(d => [d.income, d.expenses]), 1);
   const barStart = (BAR_GROUP_W - BAR_W * 2 - BAR_GAP) / 2;
@@ -148,7 +152,7 @@ function InteractiveBarChart({ data, incomeColor, expenseColor, labelColor, sele
                 textAnchor="middle"
                 opacity={isSel ? 1 : 0.65}
               >
-                {MONTH_ABBREVS[i]}
+                {monthAbbrevs[i]}
               </SvgText>
             </React.Fragment>
           );
@@ -302,9 +306,13 @@ function ReportsSkeleton() {
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function ReportsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const monthAbbrevs = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString(i18n.language, { month: 'short' })),
+    [i18n.language],
+  );
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
@@ -470,6 +478,7 @@ export default function ReportsScreen() {
                     selected={selectedMonth}
                     onSelect={setSelectedMonth}
                     currentMonthIndex={year === new Date().getFullYear() ? new Date().getMonth() : null}
+                    monthAbbrevs={monthAbbrevs}
                   />
                 </View>
 
@@ -477,7 +486,7 @@ export default function ReportsScreen() {
                 {selectedMonth !== null && monthlyData[selectedMonth] && (
                   <View style={[styles.monthDetail, { borderTopColor: colors.separator }]}>
                     <Text variant="footnote" color={colors.labelSecondary} style={{ fontWeight: '600' }}>
-                      {MONTH_ABBREVS[selectedMonth]} {year}
+                      {monthAbbrevs[selectedMonth]} {year}
                     </Text>
                     <View style={styles.monthDetailRow}>
                       <View style={[styles.monthDetailDot, { backgroundColor: colors.income }]} />
@@ -537,7 +546,7 @@ export default function ReportsScreen() {
                   return (
                     <View key={i}>
                       <View style={styles.tableRow}>
-                        <Text variant="caption1" style={[styles.tableColMonth, !hasActivity && { opacity: 0.4 }]}>{MONTH_ABBREVS[i]}</Text>
+                        <Text variant="caption1" style={[styles.tableColMonth, !hasActivity && { opacity: 0.4 }]}>{monthAbbrevs[i]}</Text>
                         <Text variant="caption1" color={hasActivity ? colors.income : colors.labelTertiary} style={styles.tableColNum}>
                           {hasActivity ? fmtCOP(d.income) : '—'}
                         </Text>
