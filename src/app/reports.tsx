@@ -64,8 +64,8 @@ interface CategoryStat {
 
 const MONTH_ABBREVS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const CHART_H = 160;
-const BAR_GROUP_W = 56;
-const BAR_W = 14;
+const BAR_GROUP_W = 64;
+const BAR_W = 18;
 const BAR_GAP = 4;
 const CHART_TOTAL_W = BAR_GROUP_W * 12;
 
