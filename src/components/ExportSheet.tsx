@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback,
   Platform, ActivityIndicator,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -39,6 +39,13 @@ function escapeHtml(value: string | number | null | undefined): string {
 }
 
 type ExportFormat = 'csv' | 'pdf';
+
+interface ExportedFile {
+  filename: string;
+  path: string;
+  mimeType: string;
+  uti: string;
+}
 
 interface ExportRow {
   date: string;
@@ -98,14 +105,38 @@ export function ExportSheet({ visible, onClose }: Props) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const [activeFormat, setActiveFormat] = useState<ExportFormat | null>(null);
+  const [exportedFile, setExportedFile] = useState<ExportedFile | null>(null);
+  const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => { if (visible) { setStatus('idle'); setMessage(''); setActiveFormat(null); } }, [visible]);
+  function dismissToast() {
+    if (toastTimeout.current) clearTimeout(toastTimeout.current);
+    setExportedFile(null);
+  }
+
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (visible) { setStatus('idle'); setMessage(''); setActiveFormat(null); setExportedFile(null); }
+    if (!visible && toastTimeout.current) clearTimeout(toastTimeout.current);
+  }, [visible]);
+
+  async function handleOpenExported(file: ExportedFile) {
+    try {
+      await Sharing.shareAsync(file.path, {
+        mimeType: file.mimeType,
+        dialogTitle: t('export.title'),
+        UTI: file.uti,
+      });
+    } catch (err) {
+      console.error('Open exported file failed:', err);
+    }
+    dismissToast();
+  }
 
   async function handleExport(format: ExportFormat) {
     setStatus('loading');
     setMessage('');
     setActiveFormat(format);
+    dismissToast();
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
@@ -133,6 +164,7 @@ export function ExportSheet({ visible, onClose }: Props) {
       }));
 
       const dateStamp = new Date().toISOString().slice(0, 10);
+      const filename = `flowx-transactions-${dateStamp}.${format}`;
       let path: string;
       let mimeType: string;
       let uti: string;
@@ -149,7 +181,7 @@ export function ExportSheet({ visible, onClose }: Props) {
         ].join(','));
 
         const csv = [headers.join(','), ...csvRows].join('\n');
-        path = (FileSystem.cacheDirectory ?? '') + `flowx-transactions-${dateStamp}.csv`;
+        path = (FileSystem.cacheDirectory ?? '') + filename;
         mimeType = 'text/csv';
         uti = 'public.comma-separated-values-text';
 
@@ -165,14 +197,9 @@ export function ExportSheet({ visible, onClose }: Props) {
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) throw new Error('Sharing not available');
 
-      await Sharing.shareAsync(path, {
-        mimeType,
-        dialogTitle: t('export.title'),
-        UTI: uti,
-      });
-
       setStatus('done');
-      setMessage(t('export.success'));
+      setExportedFile({ filename, path, mimeType, uti });
+      toastTimeout.current = setTimeout(dismissToast, 6000);
     } catch (err) {
       console.error(`Export ${format} failed:`, err);
       setStatus('error');
@@ -186,6 +213,33 @@ export function ExportSheet({ visible, onClose }: Props) {
         <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
+
+        {exportedFile && (
+          <Animated.View
+            entering={FadeInDown.duration(280)}
+            exiting={FadeOutUp.duration(200)}
+            style={[toastStyles.toast, { backgroundColor: colors.card, borderColor: colors.separator }]}
+          >
+            <View style={[toastStyles.toastIcon, { backgroundColor: 'rgba(0,0,0,0.06)' }]}>
+              <Icon name="CheckCircle" size={20} color={colors.income} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="subheadline" numberOfLines={1} style={{ fontWeight: '600' }}>{exportedFile.filename}</Text>
+              <Text variant="footnote" color={colors.labelSecondary} numberOfLines={1}>{t('export.success')}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => handleOpenExported(exportedFile)}
+              style={[toastStyles.openBtn, { backgroundColor: colors.tint }]}
+              activeOpacity={0.8}
+            >
+              <Text variant="footnote" color={colors.tintForeground} style={{ fontWeight: '700' }}>{t('export.open')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={dismissToast} hitSlop={10} style={{ marginLeft: Spacing.xs }}>
+              <Icon name="X" size={16} color={colors.labelSecondary} />
+            </TouchableOpacity>
+          </Animated.View>
+        )}
+
         <GestureDetector gesture={panGesture}>
         <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGrouped }, animatedSheetStyle]}>
           <View style={styles.handleZone}>
@@ -281,5 +335,35 @@ const inner = StyleSheet.create({
   btn: {
     height: 50, borderRadius: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+  },
+});
+
+const toastStyles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 54 : 32,
+    left: Spacing.md,
+    right: Spacing.md,
+    zIndex: 10,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.sm,
+    gap: Spacing.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  toastIcon: {
+    width: 36, height: 36, borderRadius: 18,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  openBtn: {
+    paddingHorizontal: Spacing.sm,
+    height: 32, borderRadius: 10,
+    alignItems: 'center', justifyContent: 'center',
   },
 });

@@ -616,6 +616,7 @@ export default {
   'export.desc': 'Descarga todas tus transacciones en CSV o PDF.',
   'export.csv': 'CSV',
   'export.pdf': 'PDF',
+  'export.open': 'Abrir',
   'export.success': 'Archivo exportado correctamente',
   'export.empty': 'No hay transacciones para exportar',
   'export.error': 'Error al exportar transacciones',
