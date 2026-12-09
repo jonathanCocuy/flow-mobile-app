@@ -98,7 +98,7 @@ export function IconPicker({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: {
-    maxHeight: SCREEN_HEIGHT * 0.7,
+    maxHeight: SCREEN_HEIGHT * 0.5,
     borderTopLeftRadius: Spacing.radius.xxl,
     borderTopRightRadius: Spacing.radius.xxl,
     paddingBottom: Platform.OS === 'ios' ? 34 : 24,
