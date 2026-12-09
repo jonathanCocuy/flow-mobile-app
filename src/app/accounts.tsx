@@ -8,6 +8,7 @@ import {
   PanResponder,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReAnimated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -312,8 +313,8 @@ export default function AccountsScreen() {
           ) : (
             <Card radius={Spacing.radius.xl} padding={0} style={styles.listCard}>
               {accounts.map((account, i) => (
+                <ReAnimated.View key={account.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
                 <SwipeableRow
-                  key={account.id}
                   editLabel={t('accounts.edit')}
                   deleteLabel={t('common.delete')}
                   editColor={colors.tint}
@@ -341,6 +342,7 @@ export default function AccountsScreen() {
                     </Text>
                   </View>
                 </SwipeableRow>
+                </ReAnimated.View>
               ))}
             </Card>
           )}

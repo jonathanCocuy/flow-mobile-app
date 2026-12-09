@@ -13,7 +13,7 @@ import {
   PanResponder,
   Alert,
 } from 'react-native';
-import ReAnimated from 'react-native-reanimated';
+import ReAnimated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -661,7 +661,7 @@ export default function SplitDetailScreen() {
               const catIcon = CATEGORY_ICON[exp.category] ?? 'Receipt';
 
               return (
-                <View key={exp.id}>
+                <ReAnimated.View key={exp.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
                   {idx > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 72 }} />}
                   <SwipeableRow
                     editLabel={t('common.edit') ?? 'Edit'}
@@ -698,7 +698,7 @@ export default function SplitDetailScreen() {
                       </Text>
                     </TouchableOpacity>
                   </SwipeableRow>
-                </View>
+                </ReAnimated.View>
               );
             })}
           </Card>

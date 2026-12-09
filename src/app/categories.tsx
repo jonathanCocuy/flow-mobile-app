@@ -3,6 +3,7 @@ import {
   View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -132,7 +133,7 @@ export default function CategoriesScreen() {
           <View style={{ paddingHorizontal: Spacing.screenHorizontal, marginTop: Spacing.md }}>
             <Card radius={Spacing.radius.lg} padding={0}>
               {categories.map((cat, index) => (
-                <View key={cat.id}>
+                <Animated.View key={cat.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
                   <TouchableOpacity
                     style={[styles.catRow, { paddingHorizontal: Spacing.md }]}
                     onPress={() => handleEdit(cat)}
@@ -153,7 +154,7 @@ export default function CategoriesScreen() {
                   {index < categories.length - 1 && (
                     <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 60 }} />
                   )}
-                </View>
+                </Animated.View>
               ))}
             </Card>
           </View>

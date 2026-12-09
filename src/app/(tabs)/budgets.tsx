@@ -3,6 +3,7 @@ import {
   View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -276,7 +277,7 @@ export default function BudgetsScreen() {
                   const pct = budget.percentage;
                   const fillColor = barColor(pct, colors);
                   return (
-                    <View key={budget.id}>
+                    <Animated.View key={budget.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
                       <TouchableOpacity
                         style={[styles.budgetRow, { paddingHorizontal: Spacing.md }]}
                         onPress={() => handleEdit(budget)}
@@ -326,7 +327,7 @@ export default function BudgetsScreen() {
                       {index < budgets.length - 1 && (
                         <View style={[styles.divider, { backgroundColor: colors.separator, marginLeft: 72 }]} />
                       )}
-                    </View>
+                    </Animated.View>
                   );
                 })}
               </Card>

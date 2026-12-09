@@ -4,6 +4,7 @@ import {
   Modal, KeyboardAvoidingView, Platform, TextInput, Animated, PanResponder, Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReAnimated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -605,8 +606,8 @@ export default function InvestmentsScreen() {
               <Text variant="title3" style={{ marginBottom: Spacing.sm }}>{t('investments.records')}</Text>
               <Card radius={Spacing.radius.lg} padding={0} style={{ overflow: 'hidden' }}>
                 {records.map((rec, i) => (
+                  <ReAnimated.View key={rec.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
                   <SwipeableRow
-                    key={rec.id}
                     editLabel={t('accounts.edit')}
                     deleteLabel={t('common.delete')}
                     editColor={colors.tint}
@@ -639,6 +640,7 @@ export default function InvestmentsScreen() {
                       </Text>
                     </TouchableOpacity>
                   </SwipeableRow>
+                  </ReAnimated.View>
                 ))}
               </Card>
               <Text
