@@ -3,7 +3,7 @@ import {
   View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -111,7 +111,7 @@ export default function CategoriesScreen() {
       </View>
       <View style={{ flex: 1 }}>
       <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {loading ? (
+        {loading && categories.length === 0 ? (
           <CategoriesSkeleton colors={colors} />
         ) : categories.length === 0 ? (
           <View style={styles.emptyState}>
@@ -133,7 +133,7 @@ export default function CategoriesScreen() {
           <View style={{ paddingHorizontal: Spacing.screenHorizontal, marginTop: Spacing.md }}>
             <Card radius={Spacing.radius.lg} padding={0}>
               {categories.map((cat, index) => (
-                <Animated.View key={cat.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+                <Animated.View key={cat.id} entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
                   <TouchableOpacity
                     style={[styles.catRow, { paddingHorizontal: Spacing.md }]}
                     onPress={() => handleEdit(cat)}

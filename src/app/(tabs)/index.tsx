@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -545,7 +545,7 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           </View>
           <Card radius={Spacing.radius.lg} padding={0}>
-            {loading ? (
+            {loading && data.recentTransactions.length === 0 ? (
               <View style={{ paddingVertical: Spacing.xs }}>
                 {([1, 2, 3] as const).map((i) => (
                   <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: Spacing.sm }}>
@@ -814,7 +814,7 @@ function TransactionRow({
   const iconBg = isIncome ? `${colors.income}18` : isTransfer ? `${colors.savings}18` : catColor ? `${catColor}20` : colors.fillTertiary;
 
   return (
-    <Animated.View entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+    <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
       <TouchableOpacity
         style={[styles.txItem, { paddingHorizontal: Spacing.md }]}
         activeOpacity={0.6}

@@ -3,7 +3,7 @@ import {
   View, StyleSheet, TouchableOpacity, useColorScheme,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -149,7 +149,7 @@ export default function GoalsScreen() {
           </TouchableOpacity>
         </View>
 
-        {loading ? (
+        {loading && goals.length === 0 ? (
           <GoalsSkeleton />
         ) : goals.length === 0 ? (
           <View style={styles.emptyState}>
@@ -208,7 +208,7 @@ export default function GoalsScreen() {
                 }
 
                 return (
-                  <Animated.View key={goal.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+                  <Animated.View key={goal.id} entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
                   <Card radius={Spacing.radius.lg} padding={Spacing.md} style={{ marginBottom: Spacing.sm }}>
                     {/* Header row — tap to edit */}
                     <TouchableOpacity

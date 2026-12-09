@@ -13,7 +13,7 @@ import {
   PanResponder,
   Alert,
 } from 'react-native';
-import ReAnimated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import ReAnimated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -696,7 +696,7 @@ export default function SplitScreen() {
     ]);
   };
 
-  if (loading) {
+  if (loading && groups.length === 0) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.backgroundGrouped }]}>
         <View style={styles.header}>
@@ -785,7 +785,7 @@ export default function SplitScreen() {
               const hasMe = !!findMe(group, user?.id ?? '');
 
               return (
-                <ReAnimated.View key={group.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+                <ReAnimated.View key={group.id} entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
                 <Card radius={Spacing.radius.xl} padding={0} style={{ overflow: 'hidden' }}>
                   <SwipeableRow
                     editLabel={t('common.edit') ?? 'Edit'}

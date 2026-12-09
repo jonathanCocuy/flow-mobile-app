@@ -4,7 +4,7 @@ import {
   Modal, KeyboardAvoidingView, Platform, TextInput, Animated, PanResponder, Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import ReAnimated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import ReAnimated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -526,7 +526,7 @@ export default function InvestmentsScreen() {
       </View>
       <View style={{ flex: 1 }}>
       <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {loading ? (
+        {loading && records.length === 0 ? (
           <InvestmentsSkeleton />
         ) : records.length === 0 ? (
           <View style={styles.emptyState}>
@@ -606,7 +606,7 @@ export default function InvestmentsScreen() {
               <Text variant="title3" style={{ marginBottom: Spacing.sm }}>{t('investments.records')}</Text>
               <Card radius={Spacing.radius.lg} padding={0} style={{ overflow: 'hidden' }}>
                 {records.map((rec, i) => (
-                  <ReAnimated.View key={rec.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+                  <ReAnimated.View key={rec.id} entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
                   <SwipeableRow
                     editLabel={t('accounts.edit')}
                     deleteLabel={t('common.delete')}

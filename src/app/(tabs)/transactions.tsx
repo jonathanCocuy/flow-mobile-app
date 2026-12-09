@@ -8,7 +8,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
@@ -139,7 +139,7 @@ function TxRow({
   const iconBg = tx.type === 'income' ? `${colors.income}18` : tx.type === 'transfer' ? `${colors.savings}18` : catColor ? `${catColor}20` : colors.fillTertiary;
 
   return (
-    <Animated.View entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+    <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
       <TouchableOpacity
         style={[styles.txRow, { paddingHorizontal: Spacing.md }]}
         activeOpacity={0.6}

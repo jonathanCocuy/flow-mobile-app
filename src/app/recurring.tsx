@@ -20,7 +20,7 @@ import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { SlideReveal } from '@/components/ui/SlideReveal';
-import ReAnimated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import ReAnimated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import { formatCurrency } from '@/constants/currencies';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -741,7 +741,7 @@ export default function RecurringScreen() {
       </View>
       <View style={{ flex: 1 }}>
       <RefreshScrollView onRefresh={() => fetchData(true)} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {loading ? (
+        {loading && templates.length === 0 ? (
           <RecurringSkeleton />
         ) : templates.length === 0 ? (
           <View style={styles.emptyState}>
@@ -770,7 +770,7 @@ export default function RecurringScreen() {
                 </Text>
                 <Card radius={Spacing.radius.lg} padding={0} style={{ overflow: 'hidden' }}>
                   {pending.map((conf, i) => (
-                    <ReAnimated.View key={conf.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+                    <ReAnimated.View key={conf.id} entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
                       {i > 0 && (
                         <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 72 }} />
                       )}
@@ -855,7 +855,7 @@ export default function RecurringScreen() {
             <View style={{ paddingHorizontal: Spacing.screenHorizontal, marginTop: Spacing.md }}>
               <Card radius={Spacing.radius.lg} padding={0} style={{ overflow: 'hidden' }}>
                 {templates.map((tpl, i) => (
-                  <ReAnimated.View key={tpl.id} entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
+                  <ReAnimated.View key={tpl.id} entering={FadeIn.duration(300)} exiting={FadeOut.duration(220)} layout={LinearTransition.duration(220)}>
                   <SwipeableRow
                     editLabel={t('accounts.edit')}
                     deleteLabel={t('common.delete')}
