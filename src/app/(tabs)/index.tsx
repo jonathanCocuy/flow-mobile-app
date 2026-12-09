@@ -356,7 +356,7 @@ export default function DashboardScreen() {
                 <View style={[styles.chipRow, !balanceVisible && { marginTop: 16 }]}>
                   <StatChip
                     label={t('dashboard.income')}
-                    value={loading ? '—' : balanceVisible ? formatCurrency(data.currentMonthIncome, true) : '••'}
+                    value={loading ? '—' : balanceVisible ? formatCurrency(data.currentMonthIncome, true) : '••••'}
                     accent={colors.income}
                     chipBg={chipBg}
                     chipBorder={chipBorder}
@@ -366,7 +366,7 @@ export default function DashboardScreen() {
                   />
                   <StatChip
                     label={t('dashboard.expenses')}
-                    value={loading ? '—' : balanceVisible ? formatCurrency(Math.abs(data.currentMonthExpenses), true) : '••'}
+                    value={loading ? '—' : balanceVisible ? formatCurrency(Math.abs(data.currentMonthExpenses), true) : '••••'}
                     accent={colors.expense}
                     chipBg={chipBg}
                     chipBorder={chipBorder}
@@ -376,7 +376,7 @@ export default function DashboardScreen() {
                   />
                   <StatChip
                     label={t('dashboard.savings')}
-                    value={loading ? '—' : balanceVisible ? formatCurrency(Math.abs(savings), true) : '••'}
+                    value={loading ? '—' : balanceVisible ? formatCurrency(Math.abs(savings), true) : '••••'}
                     accent={colors.savings}
                     chipBg={chipBg}
                     chipBorder={chipBorder}
