@@ -140,12 +140,15 @@ function RootLayoutInner() {
     initI18n().then(() => setI18nReady(true));
   }, []);
 
+  // Hide the native splash (the OS-level screen shown before any JS runs)
+  // as soon as this tree mounts, rather than waiting for fonts/i18n/auth —
+  // otherwise it stays up (opaque, on top) for the whole loading window and
+  // the branded SplashView rendered underneath never actually gets seen.
+  // Same background color as the native splash, so the handoff is seamless.
   useEffect(() => {
     if (launchedFromQuickAdd) return;
-    if ((fontsLoaded || fontError) && i18nReady && !authLoading) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError, i18nReady, authLoading]);
+    SplashScreen.hideAsync();
+  }, []);
 
   if ((!fontsLoaded && !fontError) || !i18nReady || authLoading) {
     // Stay transparent while a shortcut launch boots, so the launcher shows
