@@ -154,6 +154,7 @@ export function BalanceExpandCard({ frontContent, accounts, cardBg, cardBorder, 
                   color={cardText}
                   textStyle={{ fontWeight: '600' }}
                   align="flex-end"
+                  skipFirstChange={false}
                 />
               </View>
             ))}

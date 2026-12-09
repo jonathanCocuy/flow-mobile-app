@@ -2,11 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleProp, TextStyle, View, ViewStyle } from 'react-native';
 import { TextStyles } from '@/constants/Typography';
 
-interface CharAnim {
-  translateY: Animated.Value;
-  opacity: Animated.Value;
-}
-
 interface AnimatedRollingTextProps {
   text: string;
   variant?: keyof typeof TextStyles;
@@ -14,19 +9,20 @@ interface AnimatedRollingTextProps {
   align?: ViewStyle['justifyContent'];
   containerStyle?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
-}
-
-function padToSameLength(a: string, b: string): [string, string] {
-  const len = Math.max(a.length, b.length);
-  return [a.padStart(len, ' '), b.padStart(len, ' ')];
+  /**
+   * Skip animating the very first time `text` changes — used so a value
+   * settling in from its initial loading placeholder (e.g. '—' -> '$42')
+   * doesn't animate; only a later change (like a mask toggle) does.
+   * Default true; pass false for a value that has no loading placeholder,
+   * so even its first change (necessarily a real toggle) animates.
+   */
+  skipFirstChange?: boolean;
 }
 
 /**
- * Renders text as individually-animated characters: whenever `text` changes,
- * the differing characters roll out/in (like an odometer) instead of
- * swapping instantly. Shares its roll mechanics with AnimatedBalance, so any
- * value that can be masked (e.g. behind a hide-balance toggle) animates the
- * same way the main balance does.
+ * Cross-fades to a new value whenever `text` changes, instead of swapping
+ * instantly — used for amounts that can be masked behind a hide-balance
+ * toggle, so hiding/showing them animates like the main balance does.
  */
 export function AnimatedRollingText({
   text,
@@ -35,73 +31,37 @@ export function AnimatedRollingText({
   align = 'center',
   containerStyle,
   textStyle,
+  skipFirstChange = true,
 }: AnimatedRollingTextProps) {
   const [display, setDisplay] = useState(text);
   const prevRef = useRef(text);
-  const charsRef = useRef<CharAnim[]>([]);
+  const hasChangedRef = useRef(false);
+  // eslint-disable-next-line react-hooks/refs -- stable Animated.Value created once; .current is the ref's own escape hatch for imperative values
+  const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    const prev = prevRef.current;
-    if (text === prev) return;
+    if (text === prevRef.current) return;
     prevRef.current = text;
 
-    const [oldStr, newStr] = padToSameLength(prev, text);
-    const chars = newStr.split('');
-
-    while (charsRef.current.length < chars.length) {
-      charsRef.current.push({ translateY: new Animated.Value(0), opacity: new Animated.Value(1) });
-    }
-
-    const changedIdx = chars
-      .map((ch, i) => (ch !== oldStr[i] ? i : -1))
-      .filter(i => i >= 0);
-
-    if (changedIdx.length === 0) {
-      setDisplay(newStr);
+    if (skipFirstChange && !hasChangedRef.current) {
+      hasChangedRef.current = true;
+      setDisplay(text);
       return;
     }
+    hasChangedRef.current = true;
 
-    const rollOut = changedIdx.flatMap((i, order) => [
-      Animated.timing(charsRef.current[i].opacity, { toValue: 0, duration: 140, delay: order * 18, useNativeDriver: false }),
-      Animated.timing(charsRef.current[i].translateY, { toValue: -8, duration: 140, delay: order * 18, useNativeDriver: false }),
-    ]);
-
-    Animated.parallel(rollOut).start(() => {
-      setDisplay(newStr);
-      changedIdx.forEach(i => {
-        charsRef.current[i].translateY.setValue(8);
-        charsRef.current[i].opacity.setValue(0);
-      });
-      const rollIn = changedIdx.flatMap((i, order) => [
-        Animated.timing(charsRef.current[i].opacity, { toValue: 1, duration: 160, delay: order * 18, useNativeDriver: false }),
-        Animated.timing(charsRef.current[i].translateY, { toValue: 0, duration: 160, delay: order * 18, useNativeDriver: false }),
-      ]);
-      Animated.parallel(rollIn).start();
+    Animated.timing(opacity, { toValue: 0, duration: 120, useNativeDriver: false }).start(() => {
+      setDisplay(text);
+      Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: false }).start();
     });
-  }, [text]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- opacity is a stable ref
+  }, [text, skipFirstChange]);
 
   return (
     <View style={[{ flexDirection: 'row', justifyContent: align }, containerStyle]}>
-      {/* eslint-disable-next-line react-hooks/refs -- reading the per-character Animated.Value nodes created in the effect, to bind them as this Text's style */}
-      {display.split('').map((ch, i) => {
-        const anim = charsRef.current[i];
-        return (
-          <Animated.Text
-            key={i}
-            style={[
-              TextStyles[variant],
-              { color },
-              textStyle,
-              anim && {
-                opacity: anim.opacity,
-                transform: [{ translateY: anim.translateY }],
-              },
-            ]}
-          >
-            {ch}
-          </Animated.Text>
-        );
-      })}
+      <Animated.Text style={[TextStyles[variant], { color, opacity }, textStyle]}>
+        {display}
+      </Animated.Text>
     </View>
   );
 }

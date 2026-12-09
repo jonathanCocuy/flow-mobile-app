@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleProp, View, ViewStyle } from 'react-native';
+import { Animated, StyleProp, ViewStyle } from 'react-native';
 import { TextStyles } from '@/constants/Typography';
 
 interface CharAnim {
@@ -30,10 +30,13 @@ function padToSameLength(a: string, b: string): [string, string] {
  * Renders a currency value as individually-animated characters: changed
  * digits roll out/in (like an odometer) while the whole number briefly
  * flashes income/expense color depending on whether the value went up or
- * down. Falls back to a plain re-render for the very first value.
+ * down. The very first value (e.g. the initial load settling in) still
+ * rolls, but with no color flash.
  *
- * `masked` swaps the display for a row of `maskChar` (e.g. a hide-balance
- * toggle) and rolls the same way, with no color flash.
+ * `masked` swaps the whole display for a row of `maskChar` (a hide-balance
+ * toggle). That transition cross-fades the block as a unit instead of
+ * rolling per character — digits and a dot mask aren't the "same" value
+ * shifting, so diffing them character-by-character only produces glitches.
  */
 export function AnimatedBalance({
   value,
@@ -48,14 +51,18 @@ export function AnimatedBalance({
   maskChar = '•',
   maskLength = 6,
 }: AnimatedBalanceProps) {
-  const targetText = masked ? maskChar.repeat(maskLength) : formatter(value);
+  const realText = formatter(value);
+  const maskText = maskChar.repeat(maskLength);
 
-  const [display, setDisplay] = useState(targetText);
+  const [display, setDisplay] = useState(masked ? maskText : realText);
   const [direction, setDirection] = useState<1 | -1>(1);
   const prevValueRef = useRef(value);
-  const prevTextRef = useRef(targetText);
+  const prevRealTextRef = useRef(realText);
+  const prevMaskedRef = useRef(masked);
   const charsRef = useRef<CharAnim[]>([]);
   const colorAnim = useRef(new Animated.Value(0)).current;
+  // eslint-disable-next-line react-hooks/refs -- stable Animated.Value created once; .current is the ref's own escape hatch for imperative values
+  const maskFade = useRef(new Animated.Value(1)).current;
   const hasLoadedRef = useRef(false);
 
   // Color flash only for genuine value changes — masking/unmasking never
@@ -79,14 +86,15 @@ export function AnimatedBalance({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- colorAnim is a stable ref
   }, [value]);
 
-  // Digit roll whenever the rendered text changes — a real amount change or
-  // a mask toggle, so hiding/showing the balance animates the same way.
+  // Digit roll for real amount changes only. While masked, the amount
+  // behind the dots can still change silently (no visible roll needed).
   useEffect(() => {
-    const prev = prevTextRef.current;
-    if (targetText === prev) return;
-    prevTextRef.current = targetText;
+    const prev = prevRealTextRef.current;
+    if (realText === prev) return;
+    prevRealTextRef.current = realText;
+    if (masked) return;
 
-    const [oldStr, newStr] = padToSameLength(prev, targetText);
+    const [oldStr, newStr] = padToSameLength(prev, realText);
     const chars = newStr.split('');
 
     while (charsRef.current.length < chars.length) {
@@ -119,7 +127,26 @@ export function AnimatedBalance({
       ]);
       Animated.parallel(rollIn).start();
     });
-  }, [targetText]);
+  }, [realText, masked]);
+
+  // Mask toggle: fade the whole block out, swap its content while
+  // invisible, then fade it back in — a clean cross-fade, not a per-char
+  // roll, so switching between digits and dots never looks glitchy.
+  useEffect(() => {
+    if (masked === prevMaskedRef.current) return;
+    prevMaskedRef.current = masked;
+
+    Animated.timing(maskFade, { toValue: 0, duration: 120, useNativeDriver: false }).start(() => {
+      const next = masked ? maskText : realText;
+      setDisplay(next);
+      charsRef.current.forEach(c => {
+        c.opacity.setValue(1);
+        c.translateY.setValue(0);
+      });
+      Animated.timing(maskFade, { toValue: 1, duration: 160, useNativeDriver: false }).start();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- maskText/realText are derived fresh each render from masked's own source values
+  }, [masked]);
 
   // eslint-disable-next-line react-hooks/refs -- RN Animated.Value is an imperative node meant to be read via interpolate() at render time
   const animatedColor = colorAnim.interpolate({
@@ -128,7 +155,7 @@ export function AnimatedBalance({
   });
 
   return (
-    <View style={[{ flexDirection: 'row', justifyContent: align }, containerStyle]}>
+    <Animated.View style={[{ flexDirection: 'row', justifyContent: align, opacity: maskFade }, containerStyle]}>
       {/* eslint-disable-next-line react-hooks/refs -- reading the per-character Animated.Value nodes created in the effect, to bind them as this Text's style */}
       {display.split('').map((ch, i) => {
         const anim = charsRef.current[i];
@@ -148,6 +175,6 @@ export function AnimatedBalance({
           </Animated.Text>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
