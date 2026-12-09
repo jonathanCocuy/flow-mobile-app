@@ -609,8 +609,9 @@ export default {
 
   // Export
   'export.title': 'Exportar transações',
-  'export.desc': 'Baixe todas as suas transações como um arquivo CSV para abrir no Excel ou qualquer planilha.',
-  'export.button': 'Exportar CSV',
+  'export.desc': 'Baixe todas as suas transações em CSV ou PDF.',
+  'export.csv': 'CSV',
+  'export.pdf': 'PDF',
   'export.success': 'Arquivo exportado com sucesso',
   'export.empty': 'Sem transações para exportar',
   'export.error': 'Falha ao exportar transações',

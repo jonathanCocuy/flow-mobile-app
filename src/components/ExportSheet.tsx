@@ -7,6 +7,7 @@ import Animated from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useColorScheme } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,65 @@ function escapeCsv(value: string | number | null | undefined): string {
   return str;
 }
 
+function escapeHtml(value: string | number | null | undefined): string {
+  const str = value == null ? '' : String(value);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+type ExportFormat = 'csv' | 'pdf';
+
+interface ExportRow {
+  date: string;
+  description: string | null;
+  category: string | null;
+  amount: number;
+  type: string;
+  accountName: string;
+}
+
+function buildPdfHtml(rows: ExportRow[]): string {
+  const tableRows = rows.map(r => `
+    <tr>
+      <td>${escapeHtml(r.date)}</td>
+      <td>${escapeHtml(r.description)}</td>
+      <td>${escapeHtml(r.category)}</td>
+      <td>${escapeHtml(r.accountName)}</td>
+      <td class="amount ${r.type === 'expense' ? 'neg' : 'pos'}">${escapeHtml(r.amount)}</td>
+    </tr>`).join('');
+
+  return `
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          @page { margin: 32px; }
+          body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1a1a1a; }
+          h1 { font-size: 20px; margin: 0 0 4px; }
+          .subtitle { font-size: 12px; color: #666; margin: 0 0 20px; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th { text-align: left; background: #f2f2f2; padding: 8px 6px; border-bottom: 2px solid #ddd; }
+          td { padding: 6px; border-bottom: 1px solid #eee; }
+          .amount { text-align: right; font-variant-numeric: tabular-nums; }
+          .amount.neg { color: #d64545; }
+          .amount.pos { color: #2a9d5c; }
+        </style>
+      </head>
+      <body>
+        <h1>FlowX</h1>
+        <p class="subtitle">${escapeHtml(new Date().toLocaleDateString())} · ${rows.length} transactions</p>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Description</th><th>Category</th><th>Account</th><th class="amount">Amount</th></tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </body>
+    </html>`;
+}
+
 export function ExportSheet({ visible, onClose }: Props) {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
@@ -37,13 +97,15 @@ export function ExportSheet({ visible, onClose }: Props) {
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [activeFormat, setActiveFormat] = useState<ExportFormat | null>(null);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => { if (visible) { setStatus('idle'); setMessage(''); } }, [visible]);
+  React.useEffect(() => { if (visible) { setStatus('idle'); setMessage(''); setActiveFormat(null); } }, [visible]);
 
-  async function handleExport() {
+  async function handleExport(format: ExportFormat) {
     setStatus('loading');
     setMessage('');
+    setActiveFormat(format);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
@@ -61,38 +123,58 @@ export function ExportSheet({ visible, onClose }: Props) {
         return;
       }
 
-      const headers = ['Date', 'Description', 'Category', 'Amount', 'Type', 'Account'];
-      const rows = data.map(tx => {
-        const accountName = (tx.accounts as { name?: string } | null)?.name ?? '';
-        return [
-          escapeCsv(tx.date),
-          escapeCsv(tx.description),
-          escapeCsv(tx.category),
-          escapeCsv(tx.amount),
-          escapeCsv(tx.type),
-          escapeCsv(accountName),
-        ].join(',');
-      });
+      const rows: ExportRow[] = data.map(tx => ({
+        date: tx.date,
+        description: tx.description,
+        category: tx.category,
+        amount: tx.amount,
+        type: tx.type,
+        accountName: (tx.accounts as { name?: string } | null)?.name ?? '',
+      }));
 
-      const csv = [headers.join(','), ...rows].join('\n');
-      const filename = `flowx-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-      const path = (FileSystem.cacheDirectory ?? '') + filename;
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      let path: string;
+      let mimeType: string;
+      let uti: string;
 
-      await FileSystem.writeAsStringAsync(path, csv, { encoding: FileSystem.EncodingType.UTF8 });
+      if (format === 'csv') {
+        const headers = ['Date', 'Description', 'Category', 'Amount', 'Type', 'Account'];
+        const csvRows = rows.map(r => [
+          escapeCsv(r.date),
+          escapeCsv(r.description),
+          escapeCsv(r.category),
+          escapeCsv(r.amount),
+          escapeCsv(r.type),
+          escapeCsv(r.accountName),
+        ].join(','));
+
+        const csv = [headers.join(','), ...csvRows].join('\n');
+        path = (FileSystem.cacheDirectory ?? '') + `flowx-transactions-${dateStamp}.csv`;
+        mimeType = 'text/csv';
+        uti = 'public.comma-separated-values-text';
+
+        await FileSystem.writeAsStringAsync(path, csv, { encoding: FileSystem.EncodingType.UTF8 });
+      } else {
+        const html = buildPdfHtml(rows);
+        const { uri } = await Print.printToFileAsync({ html, base64: false });
+        path = uri;
+        mimeType = 'application/pdf';
+        uti = 'com.adobe.pdf';
+      }
 
       const canShare = await Sharing.isAvailableAsync();
       if (!canShare) throw new Error('Sharing not available');
 
       await Sharing.shareAsync(path, {
-        mimeType: 'text/csv',
+        mimeType,
         dialogTitle: t('export.title'),
-        UTI: 'public.comma-separated-values-text',
+        UTI: uti,
       });
 
       setStatus('done');
       setMessage(t('export.success'));
     } catch (err) {
-      console.error('Export CSV failed:', err);
+      console.error(`Export ${format} failed:`, err);
       setStatus('error');
       setMessage(t('export.error'));
     }
@@ -132,20 +214,42 @@ export function ExportSheet({ visible, onClose }: Props) {
               </Text>
             )}
 
-            <TouchableOpacity
-              style={[inner.btn, { backgroundColor: colors.tint, marginTop: Spacing.xl, opacity: status === 'loading' ? 0.6 : 1 }]}
-              onPress={handleExport}
-              disabled={status === 'loading'}
-              activeOpacity={0.8}
-            >
-              {status === 'loading' ? (
-                <ActivityIndicator color={colors.tintForeground} />
-              ) : (
-                <Text variant="callout" color={colors.tintForeground} style={{ fontWeight: '700' }}>
-                  {t('export.button')}
-                </Text>
-              )}
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.xl, width: '100%' }}>
+              <TouchableOpacity
+                style={[inner.btn, { flex: 1, backgroundColor: colors.tint, opacity: status === 'loading' ? 0.6 : 1 }]}
+                onPress={() => handleExport('csv')}
+                disabled={status === 'loading'}
+                activeOpacity={0.8}
+              >
+                {status === 'loading' && activeFormat === 'csv' ? (
+                  <ActivityIndicator color={colors.tintForeground} />
+                ) : (
+                  <>
+                    <Icon name="FileSpreadsheet" size={18} color={colors.tintForeground} />
+                    <Text variant="callout" color={colors.tintForeground} style={{ fontWeight: '700' }}>
+                      {t('export.csv')}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[inner.btn, { flex: 1, backgroundColor: colors.tint, opacity: status === 'loading' ? 0.6 : 1 }]}
+                onPress={() => handleExport('pdf')}
+                disabled={status === 'loading'}
+                activeOpacity={0.8}
+              >
+                {status === 'loading' && activeFormat === 'pdf' ? (
+                  <ActivityIndicator color={colors.tintForeground} />
+                ) : (
+                  <>
+                    <Icon name="FileText" size={18} color={colors.tintForeground} />
+                    <Text variant="callout" color={colors.tintForeground} style={{ fontWeight: '700' }}>
+                      {t('export.pdf')}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
         </Animated.View>
         </GestureDetector>
@@ -175,7 +279,7 @@ const inner = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.06)',
   },
   btn: {
-    width: '100%', height: 50, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center',
+    height: 50, borderRadius: 14,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
 });
