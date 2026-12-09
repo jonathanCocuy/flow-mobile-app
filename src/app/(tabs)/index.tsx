@@ -10,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -813,7 +814,7 @@ function TransactionRow({
   const iconBg = isIncome ? `${colors.income}18` : isTransfer ? `${colors.savings}18` : catColor ? `${catColor}20` : colors.fillTertiary;
 
   return (
-    <>
+    <Animated.View entering={FadeIn.duration(300)} layout={LinearTransition.duration(220)}>
       <TouchableOpacity
         style={[styles.txItem, { paddingHorizontal: Spacing.md }]}
         activeOpacity={0.6}
@@ -840,7 +841,7 @@ function TransactionRow({
       {!isLast && (
         <View style={[styles.insetDivider, { backgroundColor: colors.separator, marginLeft: 72 }]} />
       )}
-    </>
+    </Animated.View>
   );
 }
 
