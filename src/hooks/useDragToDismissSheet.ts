@@ -24,6 +24,11 @@ export function useDragToDismissSheet(visible: boolean, onClose: () => void, scr
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const fallbackScrollY = useSharedValue(0);
   const scroll = scrollY ?? fallbackScrollY;
+  // translationY is cumulative since the finger went down, which includes
+  // whatever distance was spent scrolling the list back to its top before
+  // the gate below opens. Without subtracting that out, reaching the top
+  // after a long scroll reads as a huge drag and dismisses immediately.
+  const dragBaseline = useSharedValue<number | null>(null);
 
   useEffect(() => {
     if (visible) {
@@ -41,12 +46,27 @@ export function useDragToDismissSheet(visible: boolean, onClose: () => void, scr
   }
 
   const panGesture = Gesture.Pan()
+    .onBegin(() => {
+      dragBaseline.value = null;
+    })
     .onUpdate(e => {
-      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
-      if (e.translationY > 0 && scroll.value <= 0) translateY.value = e.translationY;
+      if (scroll.value <= 0) {
+        let baseline = dragBaseline.value;
+        if (baseline === null) {
+          baseline = e.translationY;
+          dragBaseline.value = baseline;
+        }
+        const drag = e.translationY - baseline;
+        // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
+        if (drag > 0) translateY.value = drag;
+      } else {
+        dragBaseline.value = null;
+      }
     })
     .onEnd(e => {
-      if (scroll.value <= 0 && (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY)) {
+      const baseline = dragBaseline.value;
+      const drag = baseline === null ? 0 : e.translationY - baseline;
+      if (baseline !== null && (drag > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY)) {
         // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, mutated by design
         translateY.value = withTiming(SCREEN_HEIGHT, { duration: 220 }, finished => {
           if (finished) runOnJS(onClose)();
