@@ -1,9 +1,10 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/ui/Text';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
+import { SlideReveal } from '@/components/ui/SlideReveal';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 
@@ -156,44 +157,27 @@ interface DatePickerFieldProps {
 
 export function DatePickerField({ value, onChange, colors }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
-  const [showContent, setShowContent] = useState(false);
-  const anim = useMemo(() => new Animated.Value(0), []);
+  const chevronAnim = useRef(new Animated.Value(0)).current;
 
-  const animateOpen = useCallback(() => {
-    setShowContent(true);
-    setOpen(true);
-    Animated.timing(anim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-  }, [anim]);
+  const setOpenState = useCallback((next: boolean) => {
+    setOpen(next);
+    Animated.timing(chevronAnim, { toValue: next ? 1 : 0, duration: 200, useNativeDriver: true }).start();
+  }, [chevronAnim]);
 
-  const animateClose = useCallback(() => {
-    Animated.timing(anim, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => {
-      setShowContent(false);
-      setOpen(false);
-    });
-  }, [anim]);
-
-  const toggle = useCallback(() => {
-    if (open) animateClose();
-    else animateOpen();
-  }, [open, animateOpen, animateClose]);
+  const toggle = useCallback(() => setOpenState(!open), [open, setOpenState]);
 
   const handleSelect = useCallback((d: Date) => {
     onChange(d);
-    animateClose();
-  }, [onChange, animateClose]);
+    setOpenState(false);
+  }, [onChange, setOpenState]);
 
+  /* eslint-disable react-hooks/refs -- RN Animated.Value is an imperative node meant to be read via interpolate() at render time */
   const chevronRotation = {
     transform: [{
-      rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }),
+      rotate: chevronAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }),
     }],
   };
-
-  const calendarAnim = {
-    opacity: anim,
-    transform: [{
-      translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }),
-    }],
-  };
+  /* eslint-enable react-hooks/refs */
 
   return (
     <View>
@@ -208,11 +192,9 @@ export function DatePickerField({ value, onChange, colors }: DatePickerFieldProp
           <ChevronDownSmall color={colors.labelTertiary} />
         </Animated.View>
       </TouchableOpacity>
-      {showContent && (
-        <Animated.View style={calendarAnim}>
-          <CalendarPicker date={value} onSelect={handleSelect} colors={colors} />
-        </Animated.View>
-      )}
+      <SlideReveal visible={open}>
+        <CalendarPicker date={value} onSelect={handleSelect} colors={colors} />
+      </SlideReveal>
     </View>
   );
 }

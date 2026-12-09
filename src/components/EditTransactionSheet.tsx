@@ -21,6 +21,7 @@ import { useKeyboardShift } from '@/hooks/useKeyboardShift';
 import Svg, { Path, Polyline } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { DatePickerField } from '@/components/ui/DatePickerField';
+import { SlideReveal } from '@/components/ui/SlideReveal';
 import { Text } from '@/components/ui/Text';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
@@ -345,33 +346,31 @@ export function EditTransactionSheet({
                         </Svg>
                       </TouchableOpacity>
                     </View>
-                    {currencyOpen && (
-                      <View style={[styles.currencyDropdown, { backgroundColor: colors.card, borderColor: colors.separator }]}>
-                        {SUPPORTED_CURRENCIES.map((c, i) => {
-                          const active = selectedCurrency === c;
-                          return (
-                            <TouchableOpacity
-                              key={c}
-                              onPress={() => { setSelectedCurrency(c); setCurrencyOpen(false); }}
-                              style={[
-                                styles.currencyOption,
-                                i < SUPPORTED_CURRENCIES.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
-                              ]}
-                              activeOpacity={0.7}
-                            >
-                              <Text variant="callout" color={active ? colors.tint : colors.label} style={{ fontWeight: active ? '700' : '400' }}>
-                                {c}
-                              </Text>
-                              {active && (
-                                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                                  <Path d="M20 6L9 17l-5-5" stroke={colors.tint} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-                                </Svg>
-                              )}
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    )}
+                    <SlideReveal visible={currencyOpen} style={[styles.currencyDropdown, { backgroundColor: colors.card, borderColor: colors.separator }]}>
+                      {SUPPORTED_CURRENCIES.map((c, i) => {
+                        const active = selectedCurrency === c;
+                        return (
+                          <TouchableOpacity
+                            key={c}
+                            onPress={() => { setSelectedCurrency(c); setCurrencyOpen(false); }}
+                            style={[
+                              styles.currencyOption,
+                              i < SUPPORTED_CURRENCIES.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+                            ]}
+                            activeOpacity={0.7}
+                          >
+                            <Text variant="callout" color={active ? colors.tint : colors.label} style={{ fontWeight: active ? '700' : '400' }}>
+                              {c}
+                            </Text>
+                            {active && (
+                              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                                <Path d="M20 6L9 17l-5-5" stroke={colors.tint} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                              </Svg>
+                            )}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </SlideReveal>
                   </View>
                   {errors.amount ? (
                     <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.amount}</Text>
@@ -557,29 +556,27 @@ function AccountSelect({
         <ChevronDownIcon color={open ? colors.tint : colors.labelTertiary} />
       </TouchableOpacity>
 
-      {open && (
-        <View style={[styles.selectDropdown, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
-          {accounts.map((acc, index) => (
-            <View key={acc.id}>
-              <TouchableOpacity
-                onPress={() => { onSelect(acc.id); setOpen(false); }}
-                style={styles.accountRow}
-                activeOpacity={0.6}
-              >
-                <View style={[styles.accountDot, { backgroundColor: acc.color || colors.tint }]} />
-                <View style={styles.accountMiddle}>
-                  <Text variant="callout" style={{ fontWeight: '500' }}>{acc.name}</Text>
-                  <Text variant="caption1" color={colors.labelSecondary}>{formatCurrency(acc.balance, baseCurrency)}</Text>
-                </View>
-                {selectedId === acc.id && <CheckIcon color={colors.tint} />}
-              </TouchableOpacity>
-              {index < accounts.length - 1 && (
-                <View style={[styles.divider, { backgroundColor: colors.separator, marginLeft: 48 }]} />
-              )}
-            </View>
-          ))}
-        </View>
-      )}
+      <SlideReveal visible={open} style={[styles.selectDropdown, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
+        {accounts.map((acc, index) => (
+          <View key={acc.id}>
+            <TouchableOpacity
+              onPress={() => { onSelect(acc.id); setOpen(false); }}
+              style={styles.accountRow}
+              activeOpacity={0.6}
+            >
+              <View style={[styles.accountDot, { backgroundColor: acc.color || colors.tint }]} />
+              <View style={styles.accountMiddle}>
+                <Text variant="callout" style={{ fontWeight: '500' }}>{acc.name}</Text>
+                <Text variant="caption1" color={colors.labelSecondary}>{formatCurrency(acc.balance, baseCurrency)}</Text>
+              </View>
+              {selectedId === acc.id && <CheckIcon color={colors.tint} />}
+            </TouchableOpacity>
+            {index < accounts.length - 1 && (
+              <View style={[styles.divider, { backgroundColor: colors.separator, marginLeft: 48 }]} />
+            )}
+          </View>
+        ))}
+      </SlideReveal>
     </View>
   );
 }

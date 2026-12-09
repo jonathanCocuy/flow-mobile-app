@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { IconPicker } from '@/components/ui/IconPicker';
+import { SlideReveal } from '@/components/ui/SlideReveal';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import { formatCurrency } from '@/constants/currencies';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -438,19 +439,21 @@ function RecurringSheet({
                   </Text>
                   <ChevronDownIcon color={colors.labelSecondary} open={accountOpen} />
                 </TouchableOpacity>
-                {accountOpen && accounts.map((acc, i) => (
-                  <View key={acc.id}>
-                    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: Spacing.md }} />
-                    <TouchableOpacity
-                      style={styles.selectOption}
-                      onPress={() => { setForm(p => ({ ...p, account_id: acc.id })); setAccountOpen(false); }}
-                      activeOpacity={0.6}
-                    >
-                      <Text variant="callout" style={{ flex: 1 }}>{acc.name}</Text>
-                      {form.account_id === acc.id && <CheckIcon color={colors.tint} />}
-                    </TouchableOpacity>
-                  </View>
-                ))}
+                <SlideReveal visible={accountOpen}>
+                  {accounts.map((acc, i) => (
+                    <View key={acc.id}>
+                      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: Spacing.md }} />
+                      <TouchableOpacity
+                        style={styles.selectOption}
+                        onPress={() => { setForm(p => ({ ...p, account_id: acc.id })); setAccountOpen(false); }}
+                        activeOpacity={0.6}
+                      >
+                        <Text variant="callout" style={{ flex: 1 }}>{acc.name}</Text>
+                        {form.account_id === acc.id && <CheckIcon color={colors.tint} />}
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </SlideReveal>
               </View>
               {errors.account_id && (
                 <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.account_id}</Text>
