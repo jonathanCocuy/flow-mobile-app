@@ -1,31 +1,23 @@
 import React from 'react';
 import {
-  Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback, ScrollView, Dimensions,
+  Modal, View, StyleSheet, TouchableOpacity, TouchableWithoutFeedback, ScrollView, Dimensions, Platform,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { Icon, PICKER_ICONS } from '@/components/ui/Icon';
 import { Colors } from '@/constants/Colors';
 import { Spacing } from '@/constants/Spacing';
+import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 
 type AppColors = typeof Colors[keyof typeof Colors];
 
-function XIcon({ color }: { color: string }) {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-      <Path d="M18 6L6 18M6 6l12 12" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-const BACKDROP_PADDING = 24;
+const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get('window');
 const COLUMNS = 6;
 // Fixed cell size: a percentage width plus aspectRatio makes the ScrollView
 // mis-measure its content height, leaving phantom scrollable space.
-const CELL = Math.floor(
-  (Dimensions.get('window').width - BACKDROP_PADDING * 2 - Spacing.md * 2) / COLUMNS
-);
+const CELL = Math.floor((SCREEN_WIDTH - Spacing.md * 2) / COLUMNS);
 
 export function IconPicker({
   visible,
@@ -43,24 +35,33 @@ export function IconPicker({
   title: string;
 }) {
   const { t } = useTranslation();
-  if (!visible) return null;
+  const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
+
+  const handleSelect = (name: string) => {
+    onSelect(name);
+    dismiss();
+  };
+
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <TouchableWithoutFeedback onPress={onClose}>
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
+      <GestureHandlerRootView style={styles.root}>
+        <TouchableWithoutFeedback onPress={dismiss}>
           <View style={StyleSheet.absoluteFill} />
         </TouchableWithoutFeedback>
-        <View style={[styles.box, { backgroundColor: colors.backgroundGroupedSecondary }]}>
+        <GestureDetector gesture={panGesture}>
+        <Animated.View style={[styles.sheet, { backgroundColor: colors.backgroundGroupedSecondary }, animatedSheetStyle]}>
+          <View style={styles.handleZone}>
+            <View style={[styles.handle, { backgroundColor: colors.separator }]} />
+          </View>
           <View style={styles.header}>
-            <Text variant="footnote" color={colors.labelSecondary}>
-              {title.toUpperCase()}
-            </Text>
-            <TouchableOpacity onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
-              <XIcon color={colors.labelSecondary} />
+            <Text variant="headline">{title}</Text>
+            <TouchableOpacity onPress={dismiss} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+              <Icon name="X" size={20} color={colors.labelSecondary} />
             </TouchableOpacity>
           </View>
           <ScrollView
-            style={{ maxHeight: 320 }}
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             bounces={false}
             overScrollMode="never"
@@ -71,7 +72,7 @@ export function IconPicker({
                 return (
                   <TouchableOpacity
                     key={name}
-                    onPress={() => { onSelect(name); onClose(); }}
+                    onPress={() => handleSelect(name)}
                     style={[
                       styles.cell,
                       active && { backgroundColor: `${colors.tint}20`, borderRadius: 10 },
@@ -87,19 +88,29 @@ export function IconPicker({
               })}
             </View>
           </ScrollView>
-        </View>
-      </View>
+        </Animated.View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: BACKDROP_PADDING },
-  box: { width: '100%', borderRadius: 20, padding: Spacing.md },
+  root: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: SCREEN_HEIGHT * 0.7,
+    borderTopLeftRadius: Spacing.radius.xxl,
+    borderTopRightRadius: Spacing.radius.xxl,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
+  },
+  handleZone: { paddingTop: 12, paddingBottom: 8, alignItems: 'center' },
+  handle: { width: 36, height: 4, borderRadius: 2 },
   header: {
     flexDirection: 'row', justifyContent: 'space-between',
-    alignItems: 'center', marginBottom: Spacing.xs,
+    alignItems: 'center', paddingHorizontal: Spacing.md, paddingBottom: 12,
   },
+  scroll: { flexGrow: 0 },
+  scrollContent: { paddingHorizontal: Spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: CELL, height: CELL, alignItems: 'center', justifyContent: 'center' },
 });
