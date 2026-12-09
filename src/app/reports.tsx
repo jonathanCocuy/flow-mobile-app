@@ -516,7 +516,7 @@ export default function ReportsScreen() {
                   </View>
                 )}
 
-                <View style={{ flexDirection: 'row', gap: Spacing.md, paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, marginTop: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: Spacing.md, paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, marginTop: 4 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: colors.income + 'CC' }} />
                     <Text variant="caption1" color={colors.labelSecondary}>{t('reports.income')}</Text>
