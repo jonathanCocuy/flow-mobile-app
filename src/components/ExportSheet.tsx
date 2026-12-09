@@ -50,7 +50,7 @@ export function ExportSheet({ visible, onClose }: Props) {
 
       const { data, error } = await supabase
         .from('transactions')
-        .select('date, description, category, amount, type, accounts(name)')
+        .select('date, description, category, amount, type, accounts!transactions_account_id_fkey(name)')
         .eq('user_id', user.id)
         .order('date', { ascending: false });
 
@@ -91,7 +91,8 @@ export function ExportSheet({ visible, onClose }: Props) {
 
       setStatus('done');
       setMessage(t('export.success'));
-    } catch {
+    } catch (err) {
+      console.error('Export CSV failed:', err);
       setStatus('error');
       setMessage(t('export.error'));
     }
