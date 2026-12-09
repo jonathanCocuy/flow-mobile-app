@@ -44,6 +44,7 @@ export function AnimatedBalance({
   const prevValueRef = useRef(value);
   const charsRef = useRef<CharAnim[]>([]);
   const colorAnim = useRef(new Animated.Value(0)).current;
+  const hasLoadedRef = useRef(false);
 
   useEffect(() => {
     const prev = prevValueRef.current;
@@ -62,10 +63,16 @@ export function AnimatedBalance({
       .map((ch, i) => (ch !== oldStr[i] ? i : -1))
       .filter(i => i >= 0);
 
-    Animated.sequence([
-      Animated.timing(colorAnim, { toValue: 1, duration: 120, useNativeDriver: false }),
-      Animated.timing(colorAnim, { toValue: 0, duration: 450, delay: 250, useNativeDriver: false }),
-    ]).start();
+    // The very first value this component ever receives is the initial load
+    // settling in (e.g. 0 -> the real balance), not an actual income/expense
+    // change, so it rolls the digits without flashing green/red.
+    if (hasLoadedRef.current) {
+      Animated.sequence([
+        Animated.timing(colorAnim, { toValue: 1, duration: 120, useNativeDriver: false }),
+        Animated.timing(colorAnim, { toValue: 0, duration: 450, delay: 250, useNativeDriver: false }),
+      ]).start();
+    }
+    hasLoadedRef.current = true;
 
     if (changedIdx.length === 0) {
       setDisplay(newStr);
