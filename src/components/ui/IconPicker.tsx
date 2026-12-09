@@ -98,7 +98,6 @@ export function IconPicker({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: {
-    maxHeight: SCREEN_HEIGHT * 0.5,
     borderTopLeftRadius: Spacing.radius.xxl,
     borderTopRightRadius: Spacing.radius.xxl,
     paddingBottom: Platform.OS === 'ios' ? 34 : 24,
@@ -109,7 +108,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', paddingHorizontal: Spacing.md, paddingBottom: 12,
   },
-  scroll: { flexGrow: 0 },
+  // maxHeight lives here (not on `sheet`) so the ScrollView itself knows
+  // its bound and can scroll — a cap on an ancestor alone just clips the
+  // overflow instead of making the ScrollView scrollable.
+  scroll: { flexGrow: 0, maxHeight: SCREEN_HEIGHT * 0.5 },
   scrollContent: { paddingHorizontal: Spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: CELL, height: CELL, alignItems: 'center', justifyContent: 'center' },
