@@ -6,6 +6,7 @@ import {
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -101,6 +102,7 @@ export function ExportSheet({ visible, onClose }: Props) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const { panGesture, animatedSheetStyle, dismiss } = useDragToDismissSheet(visible, onClose);
+  const insets = useSafeAreaInsets();
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -218,7 +220,7 @@ export function ExportSheet({ visible, onClose }: Props) {
           <Animated.View
             entering={FadeInDown.duration(280)}
             exiting={FadeOutUp.duration(200)}
-            style={[toastStyles.toast, { backgroundColor: colors.card, borderColor: colors.separator }]}
+            style={[toastStyles.toast, { top: insets.top + 12, backgroundColor: colors.card, borderColor: colors.separator }]}
           >
             <View style={[toastStyles.toastIcon, { backgroundColor: 'rgba(0,0,0,0.06)' }]}>
               <Icon name="CheckCircle" size={20} color={colors.income} />
@@ -341,7 +343,6 @@ const inner = StyleSheet.create({
 const toastStyles = StyleSheet.create({
   toast: {
     position: 'absolute',
-    top: Platform.OS === 'ios' ? 54 : 32,
     left: Spacing.md,
     right: Spacing.md,
     zIndex: 10,
