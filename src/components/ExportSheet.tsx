@@ -361,13 +361,13 @@ export function ExportSheet({ visible, onClose }: Props) {
                     <Text variant="footnote" color={colors.labelSecondary} style={{ marginBottom: 4 }}>
                       {t('export.range.from')}
                     </Text>
-                    <DatePickerField value={customFrom} onChange={setCustomFrom} colors={colors} />
+                    <DatePickerField value={customFrom} onChange={setCustomFrom} colors={colors} maxDate={customTo} />
                   </View>
                   <View>
                     <Text variant="footnote" color={colors.labelSecondary} style={{ marginBottom: 4 }}>
                       {t('export.range.to')}
                     </Text>
-                    <DatePickerField value={customTo} onChange={setCustomTo} colors={colors} />
+                    <DatePickerField value={customTo} onChange={setCustomTo} colors={colors} minDate={customFrom} />
                   </View>
                 </View>
               </SlideReveal>

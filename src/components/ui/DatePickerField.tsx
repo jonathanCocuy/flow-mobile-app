@@ -46,10 +46,16 @@ function ChevronDownSmall({ color }: { color: string }) {
   );
 }
 
-function CalendarPicker({ date, onSelect, colors }: {
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function CalendarPicker({ date, onSelect, colors, minDate, maxDate }: {
   date: Date;
   onSelect: (d: Date) => void;
   colors: AppColors;
+  minDate?: Date;
+  maxDate?: Date;
 }) {
   const [viewYear, setViewYear] = useState(date.getFullYear());
   const [viewMonth, setViewMonth] = useState(date.getMonth());
@@ -76,6 +82,13 @@ function CalendarPicker({ date, onSelect, colors }: {
   const isToday = (d: number) =>
     d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
   const isFuture = (d: number) => new Date(viewYear, viewMonth, d) > today;
+  const isOutOfRange = (d: number) => {
+    const cell = new Date(viewYear, viewMonth, d);
+    if (minDate && cell < startOfDay(minDate)) return true;
+    if (maxDate && cell > startOfDay(maxDate)) return true;
+    return false;
+  };
+  const isDisabled = (d: number) => isFuture(d) || isOutOfRange(d);
 
   return (
     <View style={[calStyles.root, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
@@ -104,13 +117,13 @@ function CalendarPicker({ date, onSelect, colors }: {
           if (!d) return <View key={`blank-${i}`} style={calStyles.cell} />;
           const sel = isSelected(d);
           const tod = isToday(d);
-          const fut = isFuture(d);
+          const disabled = isDisabled(d);
           return (
             <TouchableOpacity
               key={d}
               style={calStyles.cell}
-              onPress={() => !fut && onSelect(new Date(viewYear, viewMonth, d))}
-              activeOpacity={fut ? 1 : 0.7}
+              onPress={() => !disabled && onSelect(new Date(viewYear, viewMonth, d))}
+              activeOpacity={disabled ? 1 : 0.7}
             >
               <View style={[
                 calStyles.dayCircle,
@@ -120,7 +133,7 @@ function CalendarPicker({ date, onSelect, colors }: {
                 <Text
                   variant="footnote"
                   align="center"
-                  color={sel ? colors.tintForeground : fut ? colors.labelTertiary : colors.label}
+                  color={sel ? colors.tintForeground : disabled ? colors.labelTertiary : colors.label}
                   style={{ fontWeight: sel || tod ? '700' : '400' }}
                 >
                   {d}
@@ -153,9 +166,11 @@ interface DatePickerFieldProps {
   value: Date;
   onChange: (d: Date) => void;
   colors: AppColors;
+  minDate?: Date;
+  maxDate?: Date;
 }
 
-export function DatePickerField({ value, onChange, colors }: DatePickerFieldProps) {
+export function DatePickerField({ value, onChange, colors, minDate, maxDate }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const chevronAnim = useRef(new Animated.Value(0)).current;
 
@@ -193,7 +208,7 @@ export function DatePickerField({ value, onChange, colors }: DatePickerFieldProp
         </Animated.View>
       </TouchableOpacity>
       <SlideReveal visible={open}>
-        <CalendarPicker date={value} onSelect={handleSelect} colors={colors} />
+        <CalendarPicker date={value} onSelect={handleSelect} colors={colors} minDate={minDate} maxDate={maxDate} />
       </SlideReveal>
     </View>
   );
