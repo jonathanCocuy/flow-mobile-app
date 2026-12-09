@@ -15,7 +15,7 @@ import {
   Animated as RNAnimated,
   Switch,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useDragToDismissSheet } from '@/hooks/useDragToDismissSheet';
 import { useKeyboardShift } from '@/hooks/useKeyboardShift';
@@ -38,6 +38,7 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { SUPPORTED_CURRENCIES, type SupportedCurrency, formatCurrency } from '@/constants/currencies';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const FIELD_LAYOUT = LinearTransition.duration(220);
 
 type TxType = 'expense' | 'income' | 'transfer';
 type AppColors = typeof Colors[keyof typeof Colors];
@@ -431,7 +432,7 @@ export function AddTransactionSheet({
                 </View>
 
                 {/* Date */}
-                <View style={styles.fieldGroup}>
+                <Animated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                   <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                     {t('transactions.add.date').toUpperCase()}
                   </Text>
@@ -440,11 +441,11 @@ export function AddTransactionSheet({
                     onChange={d => setSelectedDate(d)}
                     colors={colors}
                   />
-                </View>
+                </Animated.View>
 
                 {/* Category (expense / income only) */}
                 {txType !== 'transfer' && (
-                  <View style={styles.fieldGroup}>
+                  <Animated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                     <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                       {t('transactions.add.category').toUpperCase()}
                     </Text>
@@ -497,11 +498,11 @@ export function AddTransactionSheet({
                     {errors.category ? (
                       <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.category}</Text>
                     ) : null}
-                  </View>
+                  </Animated.View>
                 )}
 
                 {/* Source account */}
-                <View style={styles.fieldGroup}>
+                <Animated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                   <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                     {txType === 'transfer'
                       ? t('transactions.add.fromAccount').toUpperCase()
@@ -517,11 +518,11 @@ export function AddTransactionSheet({
                   {errors.account ? (
                     <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.account}</Text>
                   ) : null}
-                </View>
+                </Animated.View>
 
                 {/* Shared expense (expense only, and only once a group exists) */}
                 {txType === 'expense' && groups.length > 0 && (
-                  <View style={styles.fieldGroup}>
+                  <Animated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                     <View style={[styles.sharedRow, { backgroundColor: colors.fillTertiary, borderRadius: Spacing.radius.md }]}>
                       <Text variant="callout" style={{ flex: 1 }}>{t('transactions.add.shared')}</Text>
                       <Switch
@@ -549,12 +550,12 @@ export function AddTransactionSheet({
                         ) : null}
                       </>
                     )}
-                  </View>
+                  </Animated.View>
                 )}
 
                 {/* Destination account (transfer only) */}
                 {txType === 'transfer' && (
-                  <View style={styles.fieldGroup}>
+                  <Animated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                     <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                       {t('transactions.add.destinationAccount').toUpperCase()}
                     </Text>
@@ -590,7 +591,7 @@ export function AddTransactionSheet({
                         ) : null}
                       </>
                     )}
-                  </View>
+                  </Animated.View>
                 )}
 
                 {/* Server error */}

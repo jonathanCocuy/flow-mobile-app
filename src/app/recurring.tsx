@@ -20,6 +20,7 @@ import { Icon, isKnownIcon } from '@/components/ui/Icon';
 import { categoryDisplayLabel } from '@/utils/categoryLabel';
 import { IconPicker } from '@/components/ui/IconPicker';
 import { SlideReveal } from '@/components/ui/SlideReveal';
+import ReAnimated, { LinearTransition } from 'react-native-reanimated';
 import { formatAmountInput, parseAmountInput, toAmountInput } from '@/utils/amount';
 import { formatCurrency } from '@/constants/currencies';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -180,6 +181,7 @@ function SwipeableRow({
 const WEEKDAY_KEYS = ['weekdays.sunday', 'weekdays.monday', 'weekdays.tuesday', 'weekdays.wednesday', 'weekdays.thursday', 'weekdays.friday', 'weekdays.saturday'] as const;
 
 const INTERVALS = ['monthly', 'weekly'] as const;
+const FIELD_LAYOUT = LinearTransition.duration(220);
 const TYPES = ['expense', 'income'] as const;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -424,7 +426,7 @@ function RecurringSheet({
             </View>
 
             {/* Account */}
-            <View style={styles.fieldGroup}>
+            <ReAnimated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
               <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                 {t('recurring.account').toUpperCase()}
               </Text>
@@ -458,10 +460,10 @@ function RecurringSheet({
               {errors.account_id && (
                 <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.account_id}</Text>
               )}
-            </View>
+            </ReAnimated.View>
 
             {/* Category */}
-            <View style={styles.fieldGroup}>
+            <ReAnimated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
               <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                 {t('recurring.category').toUpperCase()}
               </Text>
@@ -500,10 +502,10 @@ function RecurringSheet({
               {errors.category_id && (
                 <Text variant="caption1" color={colors.expense} style={styles.fieldError}>{errors.category_id}</Text>
               )}
-            </View>
+            </ReAnimated.View>
 
             {/* Interval */}
-            <View style={styles.fieldGroup}>
+            <ReAnimated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
               <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                 {t('recurring.interval').toUpperCase()}
               </Text>
@@ -527,11 +529,11 @@ function RecurringSheet({
                   );
                 })}
               </View>
-            </View>
+            </ReAnimated.View>
 
             {/* Day */}
             {form.interval === 'monthly' ? (
-              <View style={styles.fieldGroup}>
+              <ReAnimated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                 <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                   {t('recurring.dayOfMonth').toUpperCase()}
                 </Text>
@@ -546,9 +548,9 @@ function RecurringSheet({
                     maxLength={2}
                   />
                 </View>
-              </View>
+              </ReAnimated.View>
             ) : (
-              <View style={styles.fieldGroup}>
+              <ReAnimated.View layout={FIELD_LAYOUT} style={styles.fieldGroup}>
                 <Text variant="footnote" color={colors.labelSecondary} style={styles.fieldLabel}>
                   {t('recurring.dayOfWeek').toUpperCase()}
                 </Text>
@@ -572,7 +574,7 @@ function RecurringSheet({
                     );
                   })}
                 </View>
-              </View>
+              </ReAnimated.View>
             )}
 
             {/* Active */}
