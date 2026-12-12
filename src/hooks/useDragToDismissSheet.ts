@@ -46,6 +46,11 @@ export function useDragToDismissSheet(visible: boolean, onClose: () => void, scr
   }
 
   const panGesture = Gesture.Pan()
+    // Only take over for a predominantly vertical drag — a horizontal one
+    // (e.g. scrolling a row of category chips) fails this gesture quickly
+    // instead of stealing the touch, so it falls through to that ScrollView.
+    .activeOffsetY([-10, 10])
+    .failOffsetX([-10, 10])
     .onBegin(() => {
       dragBaseline.value = null;
     })
